@@ -18,14 +18,14 @@ interface Activity {
 }
 
 function Activity() {
-	const { data: activityData, error } = useApi<Activity[]>(`/activitydata`, [])
+	const { data: activityData, error } = useApi<Activity[]>(`/activitydata`, [], { cache: true })
 	const { measureArea, rowCount } = useFittingRows(16)
 	const { currentItems, currentPage, totalPages, next, prev } = usePagination(activityData ?? [], rowCount)
 
   return (
     <>
       <main className="home-activity">
-        <div className={`activity-container ${activityData ? 'loaded' : ''}`}>
+        <div className="activity-container">
           <div ref={measureArea} className="activity-table-area">
             <table className="activity-stock-table">
               <thead>
@@ -61,7 +61,7 @@ function Activity() {
                 </tbody>
               )}
 
-              <tbody>
+              <tbody className={`fades-in ${activityData ? 'loaded' : ''}`}>
                 {currentItems.map((transaction) => (
                   <tr key={transaction?.id} className="activity-row">
                     <td className="activity-cell">
@@ -101,9 +101,7 @@ function Activity() {
             </table>
           </div>
 
-          {activityData && (
-            <PaginationControls currentPage={currentPage} totalPages={totalPages} onNext={next} onPrev={prev} />
-          )}
+          <PaginationControls currentPage={currentPage} totalPages={totalPages} onNext={next} onPrev={prev} className={`fades-in ${activityData ? 'loaded' : ''}`} />
         </div>
       </main>
     </>
