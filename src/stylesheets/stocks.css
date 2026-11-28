@@ -5,6 +5,12 @@
 	row-gap:1.5rem;
 }
 
+.stock-details {
+	display:flex;
+	flex-direction:column;
+	row-gap:1.5rem;
+}
+
 .stocks-right {
 	display:flex;
 	flex-direction:column;

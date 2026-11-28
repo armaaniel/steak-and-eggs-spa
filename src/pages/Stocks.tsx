@@ -175,13 +175,6 @@ function Stocks() {
 	const { data: marketData } = useApi<MarketData>(`/stocks/${symbol}/marketdata`, 
 	{ open: 'N/A', high: 'N/A', low: 'N/A', volume: 'N/A' })
 	
-	const [isReady, setIsReady] = useState(false)
-
-	useEffect(() => {
-		const ready = isAuthenticated ? tickerData && userData : tickerData
-		if (ready) setIsReady(true)
-	}, [isAuthenticated, tickerData, userData])
-
   if (tickerNotFound) {
     return (
 			<main className="home loaded">
@@ -192,7 +185,7 @@ function Stocks() {
 
   return (
     <>
-      <main className={`home ${isReady ? 'loaded' : ''}`}>
+      <main className="home loaded">
         <div className='stocks-left'>
           <div className="stock-plus-chart">
             <div className="stock-heading-price">
@@ -250,63 +243,65 @@ function Stocks() {
             </div>
           )}
 
-          {userData?.position && (
-            <div className="position-two">
-              <div className="holdings"><h2>Holdings</h2></div>
-              <div className="positions-table">
-                <PositionTable position={userData.position} price={price} />
+          <div className={`stock-details fades-in ${isAuthenticated && userData === null ? '' : 'loaded'}`}>
+            {userData?.position && (
+              <div className="position-two">
+                <div className="holdings"><h2>Holdings</h2></div>
+                <div className="positions-table">
+                  <PositionTable position={userData.position} price={price} />
+                </div>
               </div>
-            </div>
-          )}
-
-          <div className="holdings"><h2>Market Details</h2></div>
-
-          <div className="market-data">
-            <div className="market-data-container">
-              <div>
-                <p className="data-name">Open</p>
-                <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toCurrency(marketData?.open)}</p>
+            )}
+  
+            <div className="holdings"><h2>Market Details</h2></div>
+  
+            <div className="market-data">
+              <div className="market-data-container">
+                <div>
+                  <p className="data-name">Open</p>
+                  <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toCurrency(marketData?.open)}</p>
+                </div>
+                <div>
+                  <p className="data-name">High</p>
+                  <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toCurrency(marketData?.high)}</p>
+                </div>
+                <div>
+                  <p className="data-name">Low</p>
+                  <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toCurrency(marketData?.low)}</p>
+                </div>
               </div>
-              <div>
-                <p className="data-name">High</p>
-                <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toCurrency(marketData?.high)}</p>
+  
+              <div className="market-data-container">
+                <div>
+                  <p className="data-name">Volume</p>
+                  <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toReadable(marketData?.volume)}</p>
+                </div>
+                <div>
+                  <p className="data-name">Currency</p>
+                  <p className={`data-value ${marketData ? 'loaded' : ''}`}>USD</p>
+                </div>
+                <div>
+                  <p className="data-name">Exchange</p>
+                  <p className={`data-value ${marketData ? 'loaded' : ''}`}>{exchangeNames[tickerData?.exchange ?? '']}</p>
+                </div>
               </div>
-              <div>
-                <p className="data-name">Low</p>
-                <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toCurrency(marketData?.low)}</p>
-              </div>
-            </div>
-
-            <div className="market-data-container">
-              <div>
-                <p className="data-name">Volume</p>
-                <p className={`data-value ${marketData ? 'loaded' : ''}`}>{toReadable(marketData?.volume)}</p>
-              </div>
-              <div>
-                <p className="data-name">Currency</p>
-                <p className={`data-value ${marketData ? 'loaded' : ''}`}>USD</p>
-              </div>
-              <div>
-                <p className="data-name">Exchange</p>
-                <p className={`data-value ${marketData ? 'loaded' : ''}`}>{exchangeNames[tickerData?.exchange ?? '']}</p>
-              </div>
-            </div>
-
-            <div className="company-data">
-              {tickerData?.ticker_type === 'CS' && (
-                <>
-                  <div className="company-data-container">
-                    <div>
-                      <p className="data-name">Market cap</p>
-                      <p className={`data-value ${companyData ? 'loaded' : ''}`}>{toReadable(companyData?.market_cap)}</p>
+  
+              <div className="company-data">
+                {tickerData?.ticker_type === 'CS' && (
+                  <>
+                    <div className="company-data-container">
+                      <div>
+                        <p className="data-name">Market cap</p>
+                        <p className={`data-value ${companyData ? 'loaded' : ''}`}>{toReadable(companyData?.market_cap)}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="stock-description">
-                    <h2 className="holdings">Description</h2>
-                    <p className={`data-value ${companyData ? 'loaded' : ''}`}>{companyData?.description}</p>
-                  </div>
-                </>
-              )}
+                    <div className="stock-description">
+                      <h2 className="holdings">Description</h2>
+                      <p className={`data-value ${companyData ? 'loaded' : ''}`}>{companyData?.description}</p>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
