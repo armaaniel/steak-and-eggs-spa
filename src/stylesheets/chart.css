@@ -20,6 +20,11 @@
 	animation:none;
 }
 
+.chart-still .chart-line,
+.chart-still .chart-fill {
+	animation:none;
+}
+
 .chart-labels-leaving {
 	animation:chart-labels-out ease forwards;
 }

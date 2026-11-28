@@ -137,6 +137,7 @@ function Home() {
   { date: new Date().toLocaleDateString(), value: 0 },
   { date: new Date().toLocaleDateString(), value: 0 }
 	], { cache: true })
+	const [chartWasCached] = useState(chartData !== null)
 
 	const visibleChart = useMemo(() => {
 		if (!chartData || chartData.length === 0 || chartRange === 'Max') return chartData
@@ -214,7 +215,7 @@ function Home() {
 
           <div className="chart">
           	{isLive && <LiveChart seriesKey="portfolio" seedPath={null} price={livePortfolioValue} onHover={setHoveredPoint} startingLine={liveStartingLine} shownSnapshotRef={shownLiveSnapshot} />}
-          	{!isLive && visibleChart && <Chart chartData={visibleChart} onHover={setHoveredPoint} shownLineRef={shownChartLine} liveSnapshot={leftLiveSnapshot} />}
+          	{!isLive && visibleChart && <Chart chartData={visibleChart} onHover={setHoveredPoint} shownLineRef={shownChartLine} liveSnapshot={leftLiveSnapshot} drawIn={!chartWasCached} />}
           </div>
 
           <div className="position">

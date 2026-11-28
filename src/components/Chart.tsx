@@ -12,6 +12,7 @@ interface Props {
   onHover?: (point: ChartData | null) => void
   shownLineRef?: RefObject<ScreenPoint[]>
   liveSnapshot?: LiveSnapshot | null
+  drawIn?: boolean
 }
 
 interface Size {
@@ -204,7 +205,7 @@ function makeAreaPath(screenPoints: ScreenPoint[], bottom: number) {
 
 const LABEL_SWAP_MS = 120
 
-const Chart = React.memo(({ chartData: loadedData, onHover, shownLineRef, liveSnapshot = null }: Props) => {
+const Chart = React.memo(({ chartData: loadedData, onHover, shownLineRef, liveSnapshot = null, drawIn = true }: Props) => {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 })
   const [heldSnapshot] = useState(liveSnapshot)
   const [continuesLive] = useState(liveSnapshot !== null && liveSnapshot.line.length > 0)
@@ -362,6 +363,10 @@ const Chart = React.memo(({ chartData: loadedData, onHover, shownLineRef, liveSn
 
   let solidRight = size.width
   let svgClassName: string | undefined = undefined
+
+  if (!drawIn) {
+    svgClassName = 'chart-still'
+  }
 
   if (continuesLive) {
     svgClassName = 'chart-continued'
