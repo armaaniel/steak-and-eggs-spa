@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { clearApiCache } from '../hooks/useApi'
+import { clearApiCache } from './apiCache'
 
 interface AuthValue {
   token: string | null

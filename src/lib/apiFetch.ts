@@ -1,4 +1,5 @@
 import { resetConsumer } from './consumer'
+import { clearApiCache } from './apiCache'
 
 const domain: string = import.meta.env.VITE_API
 
@@ -16,7 +17,11 @@ const apiFetch = async (path: string, config?: RequestInit): Promise<Response | 
 		window.location.href = '/login'
 		return null
 	}
-	
+
+	if (response.ok && config?.method && config.method !== 'GET') {
+		clearApiCache()
+	}
+
 	return response
 	
 }

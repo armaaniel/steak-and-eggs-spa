@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import apiFetch from '../lib/apiFetch'
-
-const cachedResponses = new Map<string, unknown>()
-
-export function clearApiCache() {
-	cachedResponses.clear()
-}
+import { cachedResponses } from '../lib/apiCache'
 
 function findCached(path: string | null, cache: boolean) {
 	if (!cache || !path || !cachedResponses.has(path)) return null
