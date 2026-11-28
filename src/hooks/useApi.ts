@@ -1,10 +1,24 @@
 import { useState, useEffect, useRef } from 'react'
 import apiFetch from '../lib/apiFetch'
 
-function useApi<T>(path: string | null, fallback: T) {
-	const [data, setData] = useState<T | null>(null)
+const cachedResponses = new Map<string, unknown>()
+
+export function clearApiCache() {
+	cachedResponses.clear()
+}
+
+function findCached(path: string | null, cache: boolean) {
+	if (!cache || !path || !cachedResponses.has(path)) return null
+	return path
+}
+
+function useApi<T>(path: string | null, fallback: T, { cache = false } = {}) {
+	const [data, setData] = useState<T | null>(() => {
+		const cachedPath = findCached(path, cache)
+		return cachedPath ? cachedResponses.get(cachedPath) as T : null
+	})
 	const [error, setError] = useState<string | null>(null)
-	const [loadedPath, setLoadedPath] = useState<string | null>(null)
+	const [loadedPath, setLoadedPath] = useState<string | null>(() => findCached(path, cache))
 	const latestRequest = useRef(0)
 	
 	const getData = async () => {
@@ -26,6 +40,7 @@ function useApi<T>(path: string | null, fallback: T) {
 			if (response.ok) {
 				const json = await response.json()
 				if (request !== latestRequest.current) return
+				if (cache) cachedResponses.set(path, json)
 				setData(json)
 				setLoadedPath(path)
 			} else {

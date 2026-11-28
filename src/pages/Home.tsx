@@ -106,7 +106,7 @@ function findOpeningValue(portfolio: Portfolio | null) {
 function Home() {
 
 	const { data: portfolio, error, setData: setPortfolio, getData: getPortfolioData } = useApi<Portfolio>(`/portfoliodata`,
-		{ aum: 'N/A', balance: 'N/A' })
+		{ aum: 'N/A', balance: 'N/A' }, { cache: true })
 
 	const [hoveredPoint, setHoveredPoint] = useState<ChartData | null>(null)
 	const [chartRange, setChartRange] = useStoredRange('portfolio.range', CHART_RANGES, DEFAULT_RANGE)
@@ -136,7 +136,7 @@ function Home() {
 	const { data: chartData, getData: getChartData } = useApi<ChartData[]>(`/portfoliochart`, [
   { date: new Date().toLocaleDateString(), value: 0 },
   { date: new Date().toLocaleDateString(), value: 0 }
-	])
+	], { cache: true })
 
 	const visibleChart = useMemo(() => {
 		if (!chartData || chartData.length === 0 || chartRange === 'Max') return chartData

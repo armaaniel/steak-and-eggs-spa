@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { clearApiCache } from '../hooks/useApi'
 
 interface AuthValue {
   token: string | null
@@ -9,12 +10,18 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue>({ token: null, setToken: () => {} })
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [token, setToken] = useState(() => localStorage.getItem('authToken'))
+  const [token, setStoredToken] = useState(() => localStorage.getItem('authToken'))
+
+  const setToken = (next: string | null) => {
+    clearApiCache()
+    setStoredToken(next)
+  }
 
   useEffect(() => {
     const syncToken = (e: StorageEvent) => {
       if (e.key !== 'authToken' && e.key !== null) return
-      setToken(localStorage.getItem('authToken'))
+      clearApiCache()
+      setStoredToken(localStorage.getItem('authToken'))
     }
 
     window.addEventListener('storage', syncToken)
