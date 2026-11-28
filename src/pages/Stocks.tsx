@@ -193,7 +193,7 @@ function Stocks() {
                 <TickerLogo symbol={symbol} size={40} />
                 <div className="stock-text">
                   <p className="stock-symbol">{symbol}</p>
-                  <p className={`stock-name-two ${tickerData ? 'loaded' : ''}`}>{tickerData?.name}</p>
+                  <p className={`stock-name-two ${tickerData ? 'loaded' : ''}`}>{tickerData?.name ?? '\u00A0'}</p>
                 </div>
               </div>
 
