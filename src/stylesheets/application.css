@@ -146,3 +146,12 @@ body {
   background-color: white;
   border-radius: 6px;
 }
+
+.fades-in {
+  opacity: 0;
+  transition: opacity 100ms ease-in;
+}
+
+.fades-in.loaded {
+  opacity: 1;
+}

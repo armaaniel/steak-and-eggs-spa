@@ -8,9 +8,10 @@ interface Props {
   positions?: Positions[]
   prices: Prices
   error: Error
+  isLoading: boolean
 }
 
-const PositionsTable = ({ positions, prices, error }: Props) => {
+const PositionsTable = ({ positions, prices, error, isLoading }: Props) => {
   return (
     <table className="portfolio">
       <thead>
@@ -23,7 +24,7 @@ const PositionsTable = ({ positions, prices, error }: Props) => {
         </tr>
       </thead>
 
-      {!positions && !error && (
+      {!isLoading && !positions && !error && (
         <tbody>
           <tr className="positions-state-row">
             <td className="shares-cell" colSpan={5}>
@@ -43,7 +44,7 @@ const PositionsTable = ({ positions, prices, error }: Props) => {
         </tbody>
       )}
 
-      <tbody>
+      <tbody className={`fades-in ${isLoading ? '' : 'loaded'}`}>
         {positions?.map((position) => {
           const price = prices[position.symbol] || position.price
           const percentChange = toPercent(price, position.open)

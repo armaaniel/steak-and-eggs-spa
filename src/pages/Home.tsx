@@ -168,6 +168,7 @@ function Home() {
 
 	const current = hoveredPoint?.value ?? shownValue
 	const { label: changeLabel, isPositive, decimals } = toChange(current, baseline)
+	const isChangeLoading = portfolio === null || (!isLive && chartData === null)
 
   const updatePortfolio = useThrottledCallback(
     () => {
@@ -195,15 +196,15 @@ function Home() {
 
   return (
     <>
-      <main className={`home ${portfolio ? 'loaded' : ''}`}>
+      <main className="home loaded">
         <div className="home-left">
           <div className="port-value">
             <h2 className="portfolio-value">Portfolio Value:&nbsp;</h2>
-            <h2 className='portfolio-value'>{toPortfolio(current ?? undefined, decimals)}</h2>
+            <h2 className={`portfolio-value fades-in ${current !== null ? 'loaded' : ''}`}>{toPortfolio(current ?? undefined, decimals)}</h2>
           </div>
 
           <div className="chart-header-row">
-            <div className="port-change">
+            <div className={`port-change fades-in ${isChangeLoading ? '' : 'loaded'}`}>
               <span className={`port-change-value ${isPositive ? 'positive' : 'negative'}`}>{changeLabel}</span>
               {changeLabel && <span className="port-change-phrase">{RANGE_PHRASES[chartRange]}</span>}
             </div>
@@ -222,7 +223,7 @@ function Home() {
             </div>
 
             <div className='positions-table'>
-							<PositionsTable positions={portfolio?.positions} prices={prices} error={error}/>
+							<PositionsTable positions={portfolio?.positions} prices={prices} error={error} isLoading={portfolio === null}/>
 						</div>
 					</div>
 			 	</div>
@@ -230,7 +231,7 @@ function Home() {
         <div className="home-right">
           <div className="balance-container">
             <h2 className="portfolio-value">Cash:&nbsp;</h2>
-            <h2 className='portfolio-value'>{toPortfolio(portfolio?.balance)}</h2>
+            <h2 className={`portfolio-value fades-in ${portfolio !== null ? 'loaded' : ''}`}>{toPortfolio(portfolio?.balance)}</h2>
           </div>
 
           <div className="button-container">
