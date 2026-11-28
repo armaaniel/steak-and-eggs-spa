@@ -332,9 +332,13 @@ function findNewLabelOpacity(morphProgress: number) {
   return Math.min(1, Math.max(0, fadeInProgress))
 }
 
-function makeStartingMorph(price: number | null, startingLine: ScreenPoint[] | null): Morph {
+function makeStartingMorph(price: number | null, startingLine: ScreenPoint[] | null, seedPath: string | null): Morph | null {
   if (startingLine !== null && startingLine.length > 0) {
     return { fromSeries: null, fromLine: startingLine, startedAt: null }
+  }
+
+  if (seedPath === null && price !== null) {
+    return null
   }
 
   return { fromSeries: { seedPoints: [], livePoints: [], startingPrice: price }, fromLine: null, startedAt: null }
@@ -412,7 +416,7 @@ const LiveChart = ({ seriesKey, seedPath, price, onHover, startingLine = null, s
   const [shownSeedPath, setShownSeedPath] = useState(seedPath)
   const [livePoints, setLivePoints] = useState<LivePoint[]>([])
   const [startingPrice, setStartingPrice] = useState(price)
-  const [morph, setMorph] = useState<Morph | null>(() => makeStartingMorph(price, startingLine))
+  const [morph, setMorph] = useState<Morph | null>(() => makeStartingMorph(price, startingLine, seedPath))
   const [pointerX, setPointerX] = useState<number | null>(null)
   const [labelWidth, setLabelWidth] = useState(0)
   const lastPrice = useRef(price)
