@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import apiFetch from '../lib/apiFetch'
 import { cachedResponses } from '../lib/apiCache'
 
@@ -52,6 +52,13 @@ function useApi<T>(path: string | null, fallback: T, { cache = false } = {}) {
 		}
 	}
 	
+	useLayoutEffect(() => {
+		const cachedPath = findCached(path, cache)
+		if (!cachedPath) return
+		setData(cachedResponses.get(cachedPath) as T)
+		setLoadedPath(cachedPath)
+	}, [path, cache])
+
 	useEffect(() => { getData() }, [path])
 	
 	return {data, error, getData, setData, loadedPath }

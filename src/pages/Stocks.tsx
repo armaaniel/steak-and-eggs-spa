@@ -4,13 +4,14 @@ import LiveChart from '../components/LiveChart'
 import ChartRanges from '../components/ChartRanges'
 import useStoredRange from '../hooks/useStoredRange'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import PositionTable from '../components/PositionTable'
 import BuySell from '../components/BuySell'
 import NotFoundTwo from '../components/NotFoundTwo'
 import { useDemo } from '../layouts/Public'
 import { toReadable, toCurrency, toChange } from '../lib/utils.ts'
 import apiFetch from '../lib/apiFetch'
+import { cachedResponses } from '../lib/apiCache'
 import useApi from '../hooks/useApi'
 import type { ScreenPoint } from '../hooks/useMorphingPoints'
 import type { LiveSnapshot } from '../components/LiveChart'
@@ -80,7 +81,8 @@ function Stocks() {
 	
   const [hoveredPoint, setHoveredPoint] = useState<ChartData | null>(null)
   const [chartRange, setChartRange] = useStoredRange('stocks.range', CHART_RANGES, DEFAULT_RANGE)
-  const [tickerData, setTickerData] = useState<TickerData | null>(null)
+  const tickerPath = `/stocks/${symbol}/tickerdata`
+  const [tickerData, setTickerData] = useState<TickerData | null>(() => (cachedResponses.get(tickerPath) as TickerData | undefined) ?? null)
   const [tickerNotFound, setTickerNotFound] = useState(false)
 
   const quotePath = `/stocks/${symbol}/stockprice`
@@ -104,16 +106,22 @@ function Stocks() {
   }, [rawSymbol, symbol, navigate])
 	
 	const { data: userData, getData: getUserData } = useApi<UserData>(isAuthenticated ? `/stocks/${symbol}/userdata` : null,
-	{balance:'N/A'})
+	{balance:'N/A'}, { cache: true })
 	
+	useLayoutEffect(() => {
+		const cached = cachedResponses.get(tickerPath) as TickerData | undefined
+		if (cached) setTickerData(cached)
+	}, [tickerPath])
+
 	useEffect(() => {
 		async function getTickerData() {
 			setTickerNotFound(false)
 			try {
-				const response = await apiFetch(`/stocks/${symbol}/tickerdata`)
+				const response = await apiFetch(tickerPath)
 				if (!response) return
 				if (response.ok) {
 					const data = await response.json()
+					cachedResponses.set(tickerPath, data)
 					setTickerData(data)
 				} else {
 					setTickerNotFound(true)
@@ -123,14 +131,15 @@ function Stocks() {
 			}
 		}
 		getTickerData()
-	}, [symbol])
+	}, [tickerPath])
 	
 	const isLive = chartRange === 'Live'
 
 	const { data: chartData, loadedPath: loadedChartPath } = useApi<ChartData[]>(isLive ? null : chartDataPath(symbol, chartRange), [
 	{ date: new Date().toLocaleDateString(), value: 0 },
 	{ date: new Date().toLocaleDateString(), value: 0 }
-	])
+	], { cache: true })
+	const [chartWasCached] = useState(chartData !== null)
 
 	const shownChartLine = useRef<ScreenPoint[]>([])
 	const shownLiveSnapshot = useRef<LiveSnapshot | null>(null)
@@ -170,10 +179,10 @@ function Stocks() {
 	const { label: changeLabel, isPositive, decimals } = toChange(current, baseline)
 	
 	const { data: companyData } = useApi<CompanyData>(`/stocks/${symbol}/companydata`,
-	{ market_cap: 'N/A', description: 'N/A'})
+	{ market_cap: 'N/A', description: 'N/A'}, { cache: true })
 	
 	const { data: marketData } = useApi<MarketData>(`/stocks/${symbol}/marketdata`, 
-	{ open: 'N/A', high: 'N/A', low: 'N/A', volume: 'N/A' })
+	{ open: 'N/A', high: 'N/A', low: 'N/A', volume: 'N/A' }, { cache: true })
 	
   if (tickerNotFound) {
     return (
@@ -210,7 +219,7 @@ function Stocks() {
 
             <div className="chart">
               {isLive && <LiveChart seriesKey={symbol} seedPath={`/stocks/${symbol}/livedata`} price={toPriceNumber(livePrice)} onHover={setHoveredPoint} startingLine={liveStartingLine} shownSnapshotRef={shownLiveSnapshot} />}
-              {!isLive && (chartData || holdsLiveLine) && <Chart chartData={chartData} onHover={setHoveredPoint} shownLineRef={shownChartLine} liveSnapshot={leftLiveSnapshot} />}
+              {!isLive && (chartData || holdsLiveLine) && <Chart chartData={chartData} onHover={setHoveredPoint} shownLineRef={shownChartLine} liveSnapshot={leftLiveSnapshot} drawIn={!chartWasCached} />}
             </div>
           </div>
 
