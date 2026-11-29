@@ -157,16 +157,20 @@ function EndpointView() {
   const setCacheFilter = (value: string) => setCachePick({ endpoint, value })
   const { loading, error, data, previousData } = useQuery<TraceData>(GET_TRACES, {
     variables: { endpoint, range },
+    fetchPolicy: 'cache-and-network',
   })
+  const [openedFromCache] = useState(data !== undefined)
 
   const status = statusFilter === 'all' ? null : Number(statusFilter)
   const cache = usedRedis && cacheFilter !== 'all' ? cacheFilter : null
   const { loading: chartsLoading, error: chartsError, data: chartsData, previousData: previousChartsData } = useQuery<ChartsData>(GET_ENDPOINT_CHARTS, {
     variables: { endpoint, range, status, cache },
+    fetchPolicy: 'cache-and-network',
   })
+  const [chartsOpenedFromCache] = useState(chartsData !== undefined)
 
   const charts = chartsData ?? previousChartsData
-  const shownStats = chartsLoading ? null : chartsData?.traceStats ?? null
+  const shownStats = chartsData?.traceStats ?? null
 
   useLayoutEffect(() => {
     setEndpointStats(shownStats)
@@ -200,8 +204,8 @@ function EndpointView() {
   }
 
   const recordsPerPage = 18
-  const isLoaded = useTransition(loading, data || error)
-  const chartsLoaded = useTransition(chartsLoading, chartsData || chartsError)
+  const isLoaded = useTransition(loading, data || error) || openedFromCache
+  const chartsLoaded = useTransition(chartsLoading, chartsData || chartsError) || chartsOpenedFromCache
 
   let tableTraces = traceList
   if (askServer) {
@@ -237,7 +241,7 @@ function EndpointView() {
 
       <div className={`positions-container chart-card ${isLoaded && chartsLoaded ? 'loaded' : ''}`}>
         <div className={`lr-panels chart-fade ${chartsLoading ? 'dimmed' : ''}`}>
-          <TraceScatter points={charts?.traceScatter ?? NO_POINTS} buckets={requestBuckets} hover={hover} chartLeft={chartLeft} setYLabelWidth={setScatterYLabelWidth} selectedId={selectedTrace?.id ?? null} selectedBucket={selectedBucket} selectPoint={openPoint} loading={chartsLoading} />
+          <TraceScatter points={charts?.traceScatter ?? NO_POINTS} buckets={requestBuckets} seriesKey={`${range}|${status}|${cache}`} hover={hover} chartLeft={chartLeft} setYLabelWidth={setScatterYLabelWidth} selectedId={selectedTrace?.id ?? null} selectedBucket={selectedBucket} selectPoint={openPoint} loading={chartsLoading && chartsData === undefined} />
         </div>
 
         <div className={`lr-panels chart-fade ${chartsLoading ? 'dimmed' : ''}`}>

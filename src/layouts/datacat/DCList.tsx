@@ -204,6 +204,7 @@ function DCList() {
   const { data, previousData } = useQuery<StatsData>(GET_STATS, {
     variables: { endpoint, range },
     skip: !isEndpointRoute,
+    fetchPolicy: 'cache-and-network',
   })
 
   const lastStats = (data ?? previousData)?.traceStats

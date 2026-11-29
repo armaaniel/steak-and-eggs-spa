@@ -8,6 +8,7 @@ import '../../stylesheets/datacat/charts.css'
 interface Props {
   points: ScatterPoint[]
   buckets: ServiceBucket[]
+  seriesKey: string
   hover: Hover | null
   chartLeft: number
   setYLabelWidth: (width: number) => void
@@ -165,16 +166,17 @@ const AllDots = ({ dots, baseOpacity }: { dots: Dot[]; baseOpacity: number }) =>
 
 const AllDotsDrawnOnce = memo(AllDots)
 
-const TraceScatter = ({ points, buckets, hover, chartLeft, setYLabelWidth, selectedId, selectedBucket, selectPoint, loading = false }: Props) => {
+const TraceScatter = ({ points, buckets, seriesKey, hover, chartLeft, setYLabelWidth, selectedId, selectedBucket, selectPoint, loading = false }: Props) => {
   const [width, setWidth] = useState(0)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
-  const [shown, setShown] = useState({ points, buckets })
+  const [shown, setShown] = useState({ points, buckets, seriesKey })
   const [dotsHidden, setDotsHidden] = useState(false)
   const changed = points !== shown.points || buckets !== shown.buckets
-  const fadingOut = loading || changed
+  const refreshed = changed && seriesKey === shown.seriesKey
+  const fadingOut = loading || (changed && !refreshed)
 
-  if (changed && !loading && (dotsHidden || shown.points.length === 0)) {
-    setShown({ points, buckets })
+  if (changed && !loading && (refreshed || dotsHidden || shown.points.length === 0)) {
+    setShown({ points, buckets, seriesKey })
     setDotsHidden(false)
     setHoveredIndex(null)
   }
