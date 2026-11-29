@@ -7,7 +7,7 @@ interface Props {
 }
 
 const JobBoxes = ({ selectedName, selectJob }: Props) => {
-  const { jobs } = useJobs()
+  const { jobs } = useJobs('cache-and-network')
 
   if (jobs === undefined) {
     return (

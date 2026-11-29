@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { gql, useQuery } from '@apollo/client'
 import TraceOverviewTable from '../../components/datacat/TraceOverviewTable'
@@ -25,13 +26,15 @@ function Routes() {
 
   const { loading, error, data } = useQuery<RoutesData>(GET_ROUTES, {
     variables: { range },
+    fetchPolicy: 'cache-and-network',
   })
+  const [openedFromCache] = useState(data !== undefined)
 
   const recordsPerPage = 10
-  const isLoaded = useTransition(loading, data || error)
+  const isLoaded = useTransition(loading, data || error) || openedFromCache
 
   return (
-    <div className={`dc-overview ${isLoaded && !loading ? 'loaded' : ''}`} data-ready={isLoaded}>
+    <div className={`dc-overview ${isLoaded && (!loading || data !== undefined) ? 'loaded' : ''}`} data-ready={isLoaded}>
       <TraceOverviewTable traceData={data?.traceSummary || []} recordsPerPage={recordsPerPage} error={error} />
     </div>
   )

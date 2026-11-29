@@ -100,13 +100,15 @@ function Overview() {
 
   const { loading, error, data, previousData } = useQuery<OverviewData>(GET_OVERVIEW, {
     variables: { range },
+    fetchPolicy: 'cache-and-network',
   })
+  const [openedFromCache] = useState(data !== undefined)
 
   if (loading && hover !== null) {
     setHover(null)
   }
 
-  const isLoaded = useTransition(loading, data || error)
+  const isLoaded = useTransition(loading, data || error) || openedFromCache
 
   const buckets = dropEmptyBucketInProgress((data ?? previousData)?.serviceTimeseries || [])
 

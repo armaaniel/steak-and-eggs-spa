@@ -1,6 +1,6 @@
 import { useOutletContext } from 'react-router-dom'
 import { gql, useQuery } from '@apollo/client'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import DependencyMap from '../../components/datacat/DependencyMap'
 import SegmentedToggle from '../../components/datacat/SegmentedToggle'
 import useTransition from '../../hooks/useTransition.ts'
@@ -339,6 +339,8 @@ const VIEW_OPTIONS: { value: DependencyView; label: string }[] = [
 
 const LEGEND: Status[] = ['good', 'warn', 'critical']
 
+const lastHealth = new Map<DatacatRange, { at: number, data: DependencyData }>()
+
 function Dependencies() {
   const { detail, setDetail, range } = useOutletContext<OutletContextType>()
   const [view, setView] = useState<DependencyView>('live')
@@ -360,9 +362,25 @@ function Dependencies() {
     fetchPolicy: 'network-only',
   })
 
-  const isLoaded = useTransition(loading, data || error)
+  useEffect(() => {
+    if (data !== undefined && !loading) {
+      lastHealth.set(range, { at: timeWindow.at, data })
+    }
+  }, [data, loading, range, timeWindow.at])
 
-  const nodesFor = (next: DependencyView) => (next === 'live' ? buildNodes(data, timeWindow.at, range) : SCALED_NODES)
+  const [openedFromCache] = useState(lastHealth.has(range))
+  const held = lastHealth.get(range)
+  let shownData = data
+  let shownAt = timeWindow.at
+
+  if (shownData === undefined && held !== undefined && !error) {
+    shownData = held.data
+    shownAt = held.at
+  }
+
+  const isLoaded = useTransition(loading, data || error) || openedFromCache
+
+  const nodesFor = (next: DependencyView) => (next === 'live' ? buildNodes(shownData, shownAt, range) : SCALED_NODES)
   const nodes = nodesFor(view)
   const selectedId = detail?.kind === 'dependency' ? detail.node.id : null
   const selectNode = (node: DependencyNode) => setDetail({ kind: 'dependency', node })
@@ -376,7 +394,7 @@ function Dependencies() {
   }
 
   return (
-    <div className={`positions-container dep-card ${isLoaded && !loading ? 'loaded' : ''}`} data-ready={isLoaded}>
+    <div className={`positions-container dep-card ${isLoaded && (!loading || shownData !== undefined) ? 'loaded' : ''}`} data-ready={isLoaded}>
       {error && view === 'live' && <p className="dep-message">Unable to load health data, please try again</p>}
 
       <DependencyMap view={view} nodes={nodes} selectedId={selectedId} onSelect={selectNode} />

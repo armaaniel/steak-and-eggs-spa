@@ -147,7 +147,9 @@ function Uptime() {
 
   const { loading, error, data, previousData } = useQuery<BucketsData>(GET_BUCKETS, {
     variables: { range },
+    fetchPolicy: 'cache-and-network',
   })
+  const [openedFromCache] = useState(data !== undefined)
 
   const {
     loading: runsLoading,
@@ -158,7 +160,7 @@ function Uptime() {
     skip: !drawerBucket,
   })
 
-  const isLoaded = useTransition(loading, data || error)
+  const isLoaded = useTransition(loading, data || error) || openedFromCache
   const runsLoaded = useTransition(runsLoading, runsData || runsError)
 
   const shownData = data ?? previousData

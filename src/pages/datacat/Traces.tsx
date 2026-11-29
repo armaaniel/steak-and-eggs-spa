@@ -51,6 +51,10 @@ function Traces({ bucket }: Props) {
   const [latestRange, setLatestRange] = useState<string | null>(null)
   let fetchPolicy: WatchQueryFetchPolicy = bucketFetchPolicy(bucket)
 
+  if (bucket === null) {
+    fetchPolicy = 'cache-and-network'
+  }
+
   if (bucket === null && latestRange === range) {
     fetchPolicy = 'cache-first'
   }
@@ -59,18 +63,19 @@ function Traces({ bucket }: Props) {
     variables: { range, bucket: bucket?.bucket, bucketEnd: bucket?.bucketEnd, limit: TRACE_LIMIT, ...toSortVariables(sort) },
     fetchPolicy,
   })
+  const [openedFromCache] = useState(data !== undefined)
 
-  if (bucket === null && data !== undefined && latestRange !== range) {
+  if (bucket === null && data !== undefined && !loading && latestRange !== range) {
     setLatestRange(range)
   }
 
   const recordsPerPage = 10
-  const isLoaded = useTransition(loading, data || error)
+  const isLoaded = useTransition(loading, data || error) || openedFromCache
   const traces = (data ?? previousData)?.traceList || []
 
   return (
     <div className={`positions-container ${isLoaded ? 'loaded' : ''}`} data-ready={isLoaded}>
-      <TraceTable key={tableKey} traceData={traces} columns={traceColumns} selectedTrace={selectedTrace} setSelectedTrace={selectTrace} recordsPerPage={recordsPerPage} error={error} emptyMessage={bucket ? 'No traces in this bucket' : undefined} loaded={!loading || previousData !== undefined} dimmed={loading} sortOnServer onSortChange={setSort} />
+      <TraceTable key={tableKey} traceData={traces} columns={traceColumns} selectedTrace={selectedTrace} setSelectedTrace={selectTrace} recordsPerPage={recordsPerPage} error={error} emptyMessage={bucket ? 'No traces in this bucket' : undefined} loaded={!loading || (data ?? previousData) !== undefined} dimmed={loading} sortOnServer onSortChange={setSort} />
     </div>
   )
 }
