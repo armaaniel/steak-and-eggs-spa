@@ -18,7 +18,7 @@ import type { LiveSnapshot } from '../components/LiveChart'
 import usePriceSubscriptions from '../hooks/usePriceSubscriptions'
 import { useAuth } from '../lib/auth'
 import TickerLogo from '../components/TickerLogo'
-import type { TickerData, UserData, ChartData, Price, Open } from '../lib/types.ts'
+import type { TickerData, UserData, ChartData, Price, Open, Position } from '../lib/types.ts'
 
 interface MarketData {
   high: number | string
@@ -63,6 +63,11 @@ interface StockHeader {
 }
 
 const EMPTY_HEADER: StockHeader = { price: null, changeLabel: null, isPositive: false, decimals: 2, range: DEFAULT_RANGE }
+
+interface Holding {
+  position: Position | undefined
+  price: Price
+}
 
 function toPriceNumber(value: Price | Open | undefined) {
   const number = Number(value)
@@ -115,7 +120,8 @@ function Stocks() {
     }
   }, [rawSymbol, symbol, navigate])
 	
-	const { data: userData, getData: getUserData } = useApi<UserData>(isAuthenticated ? `/stocks/${symbol}/userdata` : null,
+	const userDataPath = isAuthenticated ? `/stocks/${symbol}/userdata` : null
+	const { data: userData, loadedPath: loadedUserDataPath, getData: getUserData } = useApi<UserData>(userDataPath,
 	{balance:'N/A'}, { cache: true })
 	
 	useLayoutEffect(() => {
@@ -154,6 +160,7 @@ function Stocks() {
 	const shownChartLine = useRef<ScreenPoint[]>([])
 	const shownLiveSnapshot = useRef<LiveSnapshot | null>(null)
 	const shownHeader = useRef<StockHeader>(EMPTY_HEADER)
+	const shownHolding = useRef<Holding | null>(null)
 	const [liveStartingLine, setLiveStartingLine] = useState<ScreenPoint[] | null>(null)
 	const [leftLiveSnapshot, setLeftLiveSnapshot] = useState<LiveSnapshot | null>(null)
 
@@ -197,6 +204,15 @@ function Stocks() {
 	}
 
 	const header = shownHeader.current
+
+	const position = userData?.position
+	const holdingMatches = userDataPath === null || (loadedUserDataPath === userDataPath && (position === undefined || livePrice !== null))
+
+	if (holdingMatches) {
+		shownHolding.current = { position, price: livePrice }
+	}
+
+	const holding = shownHolding.current ?? { position, price: livePrice }
 	
 	const { data: companyData } = useApi<CompanyData>(`/stocks/${symbol}/companydata`,
 	{ market_cap: 'N/A', description: 'N/A'}, { cache: true })
@@ -273,11 +289,11 @@ function Stocks() {
           )}
 
           <div className={`stock-details fades-in ${isAuthenticated && userData === null ? '' : 'loaded'}`}>
-            {userData?.position && (
+            {holding.position && (
               <div className="position-two">
                 <div className="holdings"><h2>Holdings</h2></div>
                 <div className="positions-table">
-                  <PositionTable position={userData.position} price={price} />
+                  <PositionTable position={holding.position} price={holding.price} />
                 </div>
               </div>
             )}
