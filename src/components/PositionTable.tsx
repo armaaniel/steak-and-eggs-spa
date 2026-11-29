@@ -13,9 +13,10 @@ const PositionTable = ({ position, price }: Props) => {
 	const pnl = price != null ? (Number(price) - Number(position.average_price)) * Number(position.shares) : null 
 	const pnlChange = toPercent(price, position.average_price)
   const pnlIsPositive = Boolean(pnlChange && pnlChange.startsWith('+'))
+  const priceFade = `fades-in ${price != null ? 'loaded' : ''}`
 
   return (
-    <table className="portfolio">
+    <table className="portfolio fixed-columns">
       <thead>
         <tr className="heading-row">
           <th className="quantity-header">Total Value</th>
@@ -25,12 +26,12 @@ const PositionTable = ({ position, price }: Props) => {
       </thead>
 
       <tbody>
-        <tr key={position.symbol} className={`portfolio-row-two ${price != null ? 'loaded' : ''}`}>
+        <tr key={position.symbol} className="portfolio-row-two loaded">
           <td className="shares-cell">
             <div className="symbol-name">
               <TickerLogo symbol={position.symbol} />
               <div className="stock-text">
-                <p className="stock-symbol">${toCurrency(value)}</p>
+                <p className={`stock-symbol ${priceFade}`}>${toCurrency(value)}</p>
                 <p className="stock-shares">
                   {position.shares} shares
                 </p>
@@ -49,8 +50,8 @@ const PositionTable = ({ position, price }: Props) => {
           <td className="shares-cell">
             <div className="symbol-name">
               <div className="stock-text">
-                <p className="stock-name">${toPnlCurrency(pnl)}</p>
-                <p className={`stock-name ${pnlIsPositive ? 'positive' : 'negative'}`}>{toPercent(price, position.average_price)}</p>
+                <p className={`stock-name ${priceFade}`}>${toPnlCurrency(pnl)}</p>
+                <p className={`stock-name ${priceFade} ${pnlIsPositive ? 'positive' : 'negative'}`}>{toPercent(price, position.average_price)}</p>
               </div>
             </div>
           </td>

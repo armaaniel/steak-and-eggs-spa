@@ -21,6 +21,10 @@
 	padding-bottom:0.5rem;
 }
 
+.fixed-columns {
+	table-layout:fixed;
+}
+
 .shares-cell {
 	padding:0.25rem 0rem;
 }
