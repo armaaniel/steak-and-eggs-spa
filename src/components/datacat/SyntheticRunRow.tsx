@@ -49,6 +49,7 @@ const SyntheticRunRow = ({ run, isOpen, toggleOpen, selectedTrace, setSelectedTr
   const { loading, error, data } = useQuery<TracesData>(GET_RUN_TRACES, {
     variables: { runId: run.runId },
     skip: !hasOpened,
+    fetchPolicy: run.result ? 'cache-first' : 'network-only',
   })
 
   const traces = data?.syntheticRunTraces || []

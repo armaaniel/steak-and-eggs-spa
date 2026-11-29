@@ -56,7 +56,7 @@ function buildErrorRows(trace: Trace) {
 }
 
 const TraceDetailsPanel = ({ trace: listed }: Props) => {
-  const { loading, error, data, previousData } = useQuery<{ trace: Trace | null }>(GET_TRACE_WATERFALL, { variables: { id: listed.id } })
+  const { loading, error, data, previousData } = useQuery<{ trace: Trace | null }>(GET_TRACE_WATERFALL, { variables: { id: listed.id }, fetchPolicy: 'cache-first' })
   const trace = { ...listed, ...data?.trace }
   const hasSpans = hasAnySpans(trace)
   const previousTrace = previousData?.trace ?? null

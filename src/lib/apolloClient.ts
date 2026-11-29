@@ -6,7 +6,16 @@ const httpLink = createHttpLink({
 
 const client = new ApolloClient({
   link: httpLink,
-  cache: new InMemoryCache({ addTypename: false }),
+  cache: new InMemoryCache({
+    addTypename: false,
+    typePolicies: {
+      Query: {
+        fields: {
+          trace: { merge: true },
+        },
+      },
+    },
+  }),
   defaultOptions: {
     query: {
       fetchPolicy: 'network-only',

@@ -199,7 +199,7 @@ function EndpointView() {
       return
     }
 
-    const { data: traceData } = await client.query<{ trace: Trace | null }>({ query: GET_TRACE, variables: { id: point.id } })
+    const { data: traceData } = await client.query<{ trace: Trace | null }>({ query: GET_TRACE, variables: { id: point.id }, fetchPolicy: 'cache-first' })
     if (traceData?.trace) selectTrace(traceData.trace)
   }
 
