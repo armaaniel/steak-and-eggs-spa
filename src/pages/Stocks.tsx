@@ -161,6 +161,7 @@ function Stocks() {
 	const shownLiveSnapshot = useRef<LiveSnapshot | null>(null)
 	const shownHeader = useRef<StockHeader>(EMPTY_HEADER)
 	const shownHolding = useRef<Holding | null>(null)
+	const shownDetails = useRef(false)
 	const [liveStartingLine, setLiveStartingLine] = useState<ScreenPoint[] | null>(null)
 	const [leftLiveSnapshot, setLeftLiveSnapshot] = useState<LiveSnapshot | null>(null)
 
@@ -213,6 +214,10 @@ function Stocks() {
 	}
 
 	const holding = shownHolding.current ?? { position, price: livePrice }
+
+	if (!isAuthenticated || userData !== null) {
+		shownDetails.current = true
+	}
 	
 	const { data: companyData } = useApi<CompanyData>(`/stocks/${symbol}/companydata`,
 	{ market_cap: 'N/A', description: 'N/A'}, { cache: true })
@@ -288,7 +293,7 @@ function Stocks() {
             </div>
           )}
 
-          <div className={`stock-details fades-in ${isAuthenticated && userData === null ? '' : 'loaded'}`}>
+          <div className={`stock-details fades-in ${shownDetails.current ? 'loaded' : ''}`}>
             {holding.position && (
               <div className="position-two">
                 <div className="holdings"><h2>Holdings</h2></div>
