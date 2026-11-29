@@ -145,7 +145,7 @@ const LoadRun = () => {
   const [step, setStep] = useState(15)
   const [statsOpen, setStatsOpen] = useState(false)
 
-  const { error: runsError, data: runsData } = useQuery<RunsData>(GET_LOAD_RUNS)
+  const { error: runsError, data: runsData } = useQuery<RunsData>(GET_LOAD_RUNS, { fetchPolicy: 'cache-and-network' })
 
   const runs = runsData?.loadRuns || []
   const current = runs.find((run) => keyOf(run) === selected) || runs[0] || null
@@ -165,7 +165,8 @@ const LoadRun = () => {
   })
 
   const chartsLoading = loading || metricsLoading
-  const isLoaded = useTransition(chartsLoading, data || error)
+  const [openedFromCache] = useState(data !== undefined)
+  const isLoaded = useTransition(chartsLoading, data || error) || openedFromCache
   const rows = data?.loadCompare || []
   const cpu = metricsData?.cpu || []
   const memory = metricsData?.memory || []

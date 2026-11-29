@@ -140,7 +140,7 @@ const CableRun = () => {
   const [step, setStep] = useState(15)
   const [statsOpen, setStatsOpen] = useState(false)
 
-  const { error: runsError, data: runsData } = useQuery<RunsData>(GET_CABLE_RUNS)
+  const { error: runsError, data: runsData } = useQuery<RunsData>(GET_CABLE_RUNS, { fetchPolicy: 'cache-and-network' })
 
   const runs = runsData?.cableRuns || []
   const current = runs.find((run) => run.runId === selected) || runs[0] || null
@@ -160,7 +160,8 @@ const CableRun = () => {
   })
 
   const chartsLoading = loading || metricsLoading
-  const isLoaded = useTransition(chartsLoading, data || error)
+  const [openedFromCache] = useState(data !== undefined)
+  const isLoaded = useTransition(chartsLoading, data || error) || openedFromCache
   const rows = data?.cableCompare || []
   const cpu = metricsData?.cpu || []
   const memory = metricsData?.memory || []
