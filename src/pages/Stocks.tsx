@@ -54,6 +54,16 @@ const RANGE_PHRASES: Record<ChartRange, string> = {
   '5Y': 'Past 5 years'
 }
 
+interface StockHeader {
+  price: Price
+  changeLabel: string | null
+  isPositive: boolean
+  decimals: number
+  range: ChartRange
+}
+
+const EMPTY_HEADER: StockHeader = { price: null, changeLabel: null, isPositive: false, decimals: 2, range: DEFAULT_RANGE }
+
 function toPriceNumber(value: Price | Open | undefined) {
   const number = Number(value)
 
@@ -143,6 +153,7 @@ function Stocks() {
 
 	const shownChartLine = useRef<ScreenPoint[]>([])
 	const shownLiveSnapshot = useRef<LiveSnapshot | null>(null)
+	const shownHeader = useRef<StockHeader>(EMPTY_HEADER)
 	const [liveStartingLine, setLiveStartingLine] = useState<ScreenPoint[] | null>(null)
 	const [leftLiveSnapshot, setLeftLiveSnapshot] = useState<LiveSnapshot | null>(null)
 
@@ -166,17 +177,26 @@ function Stocks() {
 
 	let headerRange: ChartRange = loadedChartRange ?? chartRange
 	let baseline: number | null = null
+	let baselineMatches = false
 
 	if (loadedChartRange !== null) {
 		baseline = chartData?.[0]?.value ?? null
+		baselineMatches = true
 	}
 
 	if (isLive || holdsLiveHeader) {
 		headerRange = 'Live'
 		baseline = toPriceNumber(quote?.open)
+		baselineMatches = loadedQuotePath === quotePath
 	}
 	const current = hoveredPoint?.value ?? price
 	const { label: changeLabel, isPositive, decimals } = toChange(current, baseline)
+
+	if (baselineMatches && (hoveredPoint !== null || livePrice !== null)) {
+		shownHeader.current = { price: current, changeLabel, isPositive, decimals, range: headerRange }
+	}
+
+	const header = shownHeader.current
 	
 	const { data: companyData } = useApi<CompanyData>(`/stocks/${symbol}/companydata`,
 	{ market_cap: 'N/A', description: 'N/A'}, { cache: true })
@@ -207,10 +227,10 @@ function Stocks() {
               </div>
 
               <div className="chart-header-row">
-                <div className={`stock-price-container ${price ? 'loaded' : ''}`}>
-                  <h2 className="stock-price-header">${toCurrency(hoveredPoint?.value ?? price, decimals)}</h2>
-                  <div><span className={`stock-price-currency ${isPositive ? 'positive' : 'negative'}`}>{changeLabel}</span></div>
-                  {changeLabel && <span className="stock-price-phrase">{RANGE_PHRASES[headerRange]}</span>}
+                <div className={`stock-price-container ${header.price ? 'loaded' : ''}`}>
+                  <h2 className="stock-price-header">${toCurrency(header.price, header.decimals)}</h2>
+                  <div><span className={`stock-price-currency ${header.isPositive ? 'positive' : 'negative'}`}>{header.changeLabel}</span></div>
+                  {header.changeLabel && <span className="stock-price-phrase">{RANGE_PHRASES[header.range]}</span>}
                 </div>
 
                 <ChartRanges ranges={CHART_RANGES} selected={chartRange} onSelect={selectRange} />
