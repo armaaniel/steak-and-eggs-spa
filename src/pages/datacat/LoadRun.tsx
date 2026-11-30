@@ -152,21 +152,29 @@ const LoadRun = () => {
 
   const fetchPolicy = runFetchPolicy(current?.endedAt)
 
-  const { loading, error, data } = useQuery<CompareData>(GET_LOAD_COMPARE, {
+  const { loading, error, data: liveData } = useQuery<CompareData>(GET_LOAD_COMPARE, {
     variables: { runId: current?.runId, route: current?.route, step },
     skip: !current,
     fetchPolicy,
   })
 
-  const { loading: metricsLoading, data: metricsData } = useQuery<MetricsData>(GET_RUN_METRICS, {
+  const { loading: metricsLoading, data: liveMetrics } = useQuery<MetricsData>(GET_RUN_METRICS, {
     variables: { runId: current?.runId, step },
     skip: !current,
     fetchPolicy,
   })
 
   const chartsLoading = loading || metricsLoading
-  const [openedFromCache] = useState(data !== undefined)
-  const isLoaded = useTransition(chartsLoading, data || error) || openedFromCache
+  const [openedFromCache] = useState(liveData !== undefined)
+  const isLoaded = useTransition(chartsLoading, liveData || error) || openedFromCache
+  const route = current?.route || ''
+  const [shown, setShown] = useState({ data: liveData, metricsData: liveMetrics, route, step })
+
+  if (!chartsLoading && (shown.data !== liveData || shown.metricsData !== liveMetrics || shown.route !== route || shown.step !== step)) {
+    setShown({ data: liveData, metricsData: liveMetrics, route, step })
+  }
+
+  const { data, metricsData } = shown
   const rows = data?.loadCompare || []
   const cpu = metricsData?.cpu || []
   const memory = metricsData?.memory || []
@@ -219,11 +227,13 @@ const LoadRun = () => {
         </button>
       </div>
 
-      <div className={`positions-container ${isLoaded && !chartsLoading ? 'loaded' : ''}`}>
+      <div className={`positions-container ${isLoaded ? 'loaded' : ''}`}>
         {error ? (
           <p className="lr-message">Unable to load this run, please try again</p>
         ) : (
-          <LoadRunCharts rows={rows} route={current?.route || ''} step={step} cpu={cpu} memory={memory} cpuUsed={cpuUsed} memoryUsed={memoryUsed} pressure={pressure} gcTime={gcTime} gcMajor={gcMajor} gcMajorBy={gcMajorBy} statsOpen={statsOpen} />
+          <div className={`chart-fade ${chartsLoading ? 'dimmed' : ''}`}>
+            <LoadRunCharts rows={rows} route={shown.route} step={shown.step} cpu={cpu} memory={memory} cpuUsed={cpuUsed} memoryUsed={memoryUsed} pressure={pressure} gcTime={gcTime} gcMajor={gcMajor} gcMajorBy={gcMajorBy} statsOpen={statsOpen} />
+          </div>
         )}
       </div>
     </>
