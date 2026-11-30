@@ -75,7 +75,7 @@ const AutoscaleRun = () => {
   const runs = runsData?.autoscaleRuns || []
   const current = runs.find((run) => run.runId === selected) || runs[runs.length - 1] || null
 
-  const { loading, error, data } = useQuery<RunData>(GET_AUTOSCALE_RUN, {
+  const { loading, error, data, previousData } = useQuery<RunData>(GET_AUTOSCALE_RUN, {
     variables: { runId: current?.runId },
     skip: !current,
     fetchPolicy: 'cache-first',
@@ -83,17 +83,22 @@ const AutoscaleRun = () => {
 
   const [openedFromCache] = useState(data !== undefined)
   const isLoaded = useTransition(loading, data || error) || openedFromCache
+  const shownRun = (data ?? previousData)?.autoscaleRun
 
   function renderCharts() {
     if (error) {
       return <p className="lr-message">Unable to load this run, please try again</p>
     }
 
-    if (!data?.autoscaleRun) {
+    if (!shownRun) {
       return null
     }
 
-    return <AutoscaleRunCharts run={data.autoscaleRun} />
+    return (
+      <div className={`chart-fade ${loading ? 'dimmed' : ''}`}>
+        <AutoscaleRunCharts run={shownRun} />
+      </div>
+    )
   }
 
   if (runsError) {
@@ -118,7 +123,7 @@ const AutoscaleRun = () => {
         <LoadNav />
       </div>
 
-      <div className={`positions-container ${isLoaded && !loading ? 'loaded' : ''}`}>
+      <div className={`positions-container ${isLoaded ? 'loaded' : ''}`}>
         <div className="as-table-wrap">
           <AutoscaleComparison runs={runs} selectedRunId={current?.runId || null} onSelect={setSelected} />
         </div>
