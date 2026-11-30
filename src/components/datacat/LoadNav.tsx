@@ -10,6 +10,10 @@ const LoadNav = () => {
       <NavLink to="/datacat/load/ws" className={({ isActive }) => `nav-button ${isActive ? 'active' : ''}`}>
         WS
       </NavLink>
+
+      <NavLink to="/datacat/load/autoscale" className={({ isActive }) => `nav-button ${isActive ? 'active' : ''}`}>
+        Autoscale
+      </NavLink>
     </div>
   )
 }

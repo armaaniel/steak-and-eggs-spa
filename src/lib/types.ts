@@ -318,6 +318,55 @@ export interface CableCompareRow {
 	p99LagMs:number | null
 }
 
+export interface AutoscaleRunSummary {
+	runId:string
+	label:string
+	startedAt:string
+	endedAt:string
+	peak:number | null
+	saturatedAt:string | null
+	secondsToFirstScaleOut:number | null
+	secondsToFullCapacity:number | null
+	kills:number
+	maxTasks:number | null
+	totalRequests:number | null
+	failedRequests:number | null
+}
+
+export interface AutoscaleMinute {
+	at:string
+	offered:number | null
+	served:number | null
+	healthy:number | null
+	p50Ms:number | null
+	p99Ms:number | null
+	elb5xx:number | null
+	cpuMax:number | null
+}
+
+export interface AutoscaleEvent {
+	at:string
+	kind:string
+	desired:number | null
+	policy:string | null
+	task:string | null
+}
+
+export interface AutoscaleCpuPoint {
+	at:string
+	max:number | null
+}
+
+export interface AutoscaleRunDetail {
+	runId:string
+	startedAt:string
+	endedAt:string
+	saturatedAt:string | null
+	minutes:AutoscaleMinute[]
+	events:AutoscaleEvent[]
+	cpuPoints:AutoscaleCpuPoint[]
+}
+
 export interface IngesterLagPoint {
 	at:string
 	meanExcessMs:number | null
