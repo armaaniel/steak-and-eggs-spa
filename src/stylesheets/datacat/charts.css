@@ -17,6 +17,22 @@
 	stroke:var(--dc-border);
 }
 
+.dc-marker {
+	stroke:var(--dc-text-muted);
+	stroke-width:1;
+	stroke-dasharray:3 3;
+}
+
+.dc-marker.kill {
+	stroke:var(--dc-status-critical);
+	stroke-width:1.5;
+	stroke-dasharray:none;
+}
+
+.dc-marker.saturated {
+	stroke:var(--dc-status-warn);
+}
+
 .scatter-dots {
 	transition:opacity 200ms ease-out;
 }

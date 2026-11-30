@@ -15,6 +15,12 @@ export interface ChartLine {
   formatValue?: (value: number) => string
 }
 
+export interface ChartMarker {
+  key: string
+  time: number
+  tone: 'scale' | 'kill' | 'saturated'
+}
+
 interface PinnedPointer {
   time: number
   y: number
@@ -56,8 +62,11 @@ interface Props {
   drawIn?: boolean
   expandable?: boolean
   logToggle?: boolean
+  markers?: ChartMarker[]
+  integerTicks?: boolean
 }
 
+const NO_MARKERS: ChartMarker[] = []
 const MARGIN_TOP = 8
 const MARGIN_BOTTOM = 6
 const TOOLTIP_STYLE_TRANSFORM = 'translate(-50%, calc(-100% - 10px))'
@@ -133,7 +142,7 @@ function isPowerOfTen(value: number) {
   return Number.isInteger(Math.log10(value))
 }
 
-const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTime, setHoveredTime, pinnedTime, setPinnedTime, showTimeLabels, showHoverTime, hoverDetail, zeroLine = false, chartLeft, setYLabelWidth, note, height = HEIGHT, tooltip = false, tooltipKeys, tooltipExtraLines = [], pinTooltip = false, toggleLines = false, defaultHiddenKeys = [], strokeWidth = DEFAULT_STROKE_WIDTH, curve = curveMonotoneX, drawIn = false, expandable = false, logToggle = false }: Props) => {
+const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTime, setHoveredTime, pinnedTime, setPinnedTime, showTimeLabels, showHoverTime, hoverDetail, zeroLine = false, chartLeft, setYLabelWidth, note, height = HEIGHT, tooltip = false, tooltipKeys, tooltipExtraLines = [], pinTooltip = false, toggleLines = false, defaultHiddenKeys = [], strokeWidth = DEFAULT_STROKE_WIDTH, curve = curveMonotoneX, drawIn = false, expandable = false, logToggle = false, markers = NO_MARKERS, integerTicks = false }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
   const [pinnedPointer, setPinnedPointer] = useState<PinnedPointer | null>(null)
@@ -217,6 +226,10 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
   if (logScale) {
     yLabelValues = yScale.ticks().filter(isPowerOfTen)
     formatYLabel = formatAutoLabel
+  }
+
+  if (integerTicks) {
+    yLabelValues = yLabelValues.filter(Number.isInteger)
   }
 
   const yLabelKey = yLabelValues.map(formatYLabel).join('|')
@@ -309,6 +322,16 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
         </text>
       </g>
     )
+  }
+
+  function renderMarker(marker: ChartMarker) {
+    const markerX = xScale(marker.time)
+
+    return <line key={marker.key} className={`dc-marker ${marker.tone}`} x1={markerX} x2={markerX} y1={chartTop} y2={chartBottom} />
+  }
+
+  function isInWindow(marker: ChartMarker) {
+    return marker.time >= from && marker.time <= to
   }
 
   function renderXLabel(date: Date) {
@@ -646,6 +669,7 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
 
             {yLabelValues.map(renderGridline)}
             {xLabelDates.map(renderXLabel)}
+            {markers.filter(isInWindow).map(renderMarker)}
 
             {zeroY !== null && <line x1={plotLeft} x2={plotRight} y1={zeroY} y2={zeroY} stroke="var(--dc-border-strong)" />}
             {pinnedX !== null && <line x1={pinnedX} x2={pinnedX} y1={chartTop} y2={chartBottom} stroke="var(--dc-border-strong)" />}
