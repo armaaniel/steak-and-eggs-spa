@@ -6,6 +6,7 @@ import Select from '../../components/datacat/Select'
 import SegmentedToggle from '../../components/datacat/SegmentedToggle'
 import { STEP_OPTIONS, runFetchPolicy } from '../../components/datacat/runCharts'
 import useTransition from '../../hooks/useTransition.ts'
+import useFadeSwap from '../../hooks/useFadeSwap.ts'
 import type { LoadRunSummary, LoadCompareRow, RunMetricPoint } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 
@@ -168,13 +169,9 @@ const LoadRun = () => {
   const [openedFromCache] = useState(liveData !== undefined)
   const isLoaded = useTransition(chartsLoading, liveData || error) || openedFromCache
   const route = current?.route || ''
-  const [shown, setShown] = useState({ data: liveData, metricsData: liveMetrics, route, step })
-
-  if (!chartsLoading && (shown.data !== liveData || shown.metricsData !== liveMetrics || shown.route !== route || shown.step !== step)) {
-    setShown({ data: liveData, metricsData: liveMetrics, route, step })
-  }
-
-  const { data, metricsData } = shown
+  const { shown, fadingOut } = useFadeSwap({ data: liveData, metricsData: liveMetrics, route, step }, current && `${keyOf(current)}|${step}`, !chartsLoading)
+  const data = shown?.data
+  const metricsData = shown?.metricsData
   const rows = data?.loadCompare || []
   const cpu = metricsData?.cpu || []
   const memory = metricsData?.memory || []
@@ -231,8 +228,8 @@ const LoadRun = () => {
         {error ? (
           <p className="lr-message">Unable to load this run, please try again</p>
         ) : (
-          <div className={`chart-fade ${chartsLoading ? 'dimmed' : ''}`}>
-            <LoadRunCharts rows={rows} route={shown.route} step={shown.step} cpu={cpu} memory={memory} cpuUsed={cpuUsed} memoryUsed={memoryUsed} pressure={pressure} gcTime={gcTime} gcMajor={gcMajor} gcMajorBy={gcMajorBy} statsOpen={statsOpen} />
+          <div className={`chart-fade ${fadingOut ? 'dimmed' : ''}`}>
+            <LoadRunCharts rows={rows} route={shown?.route || ''} step={shown?.step ?? step} cpu={cpu} memory={memory} cpuUsed={cpuUsed} memoryUsed={memoryUsed} pressure={pressure} gcTime={gcTime} gcMajor={gcMajor} gcMajorBy={gcMajorBy} statsOpen={statsOpen} fadingOut={fadingOut} />
           </div>
         )}
       </div>

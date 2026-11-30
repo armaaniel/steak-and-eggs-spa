@@ -33,11 +33,13 @@
 	stroke:var(--dc-status-warn);
 }
 
-.scatter-dots {
+.scatter-dots,
+.dc-lines {
 	transition:opacity 200ms ease-out;
 }
 
-.scatter-dots.out {
+.scatter-dots.out,
+.dc-lines.out {
 	opacity:0;
 }
 

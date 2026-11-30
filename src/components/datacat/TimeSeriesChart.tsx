@@ -64,6 +64,7 @@ interface Props {
   logToggle?: boolean
   markers?: ChartMarker[]
   integerTicks?: boolean
+  fadingOut?: boolean
 }
 
 const NO_MARKERS: ChartMarker[] = []
@@ -142,7 +143,7 @@ function isPowerOfTen(value: number) {
   return Number.isInteger(Math.log10(value))
 }
 
-const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTime, setHoveredTime, pinnedTime, setPinnedTime, showTimeLabels, showHoverTime, hoverDetail, zeroLine = false, chartLeft, setYLabelWidth, note, height = HEIGHT, tooltip = false, tooltipKeys, tooltipExtraLines = [], pinTooltip = false, toggleLines = false, defaultHiddenKeys = [], strokeWidth = DEFAULT_STROKE_WIDTH, curve = curveMonotoneX, drawIn = false, expandable = false, logToggle = false, markers = NO_MARKERS, integerTicks = false }: Props) => {
+const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTime, setHoveredTime, pinnedTime, setPinnedTime, showTimeLabels, showHoverTime, hoverDetail, zeroLine = false, chartLeft, setYLabelWidth, note, height = HEIGHT, tooltip = false, tooltipKeys, tooltipExtraLines = [], pinTooltip = false, toggleLines = false, defaultHiddenKeys = [], strokeWidth = DEFAULT_STROKE_WIDTH, curve = curveMonotoneX, drawIn = false, expandable = false, logToggle = false, markers = NO_MARKERS, integerTicks = false, fadingOut = false }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
   const [pinnedPointer, setPinnedPointer] = useState<PinnedPointer | null>(null)
@@ -675,7 +676,7 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
             {pinnedX !== null && <line x1={pinnedX} x2={pinnedX} y1={chartTop} y2={chartBottom} stroke="var(--dc-border-strong)" />}
             {cursorX !== null && <line x1={cursorX} x2={cursorX} y1={chartTop} y2={chartBottom} stroke="var(--dc-border-strong)" />}
 
-            <g clipPath={`url(#${clipId})`}>
+            <g clipPath={`url(#${clipId})`} className={`dc-lines ${fadingOut ? 'out' : ''}`}>
               {drawnLines.map(renderArea)}
               {drawnLines.map(renderLine)}
             </g>

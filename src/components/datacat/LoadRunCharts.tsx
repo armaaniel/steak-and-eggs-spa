@@ -21,6 +21,7 @@ interface Props {
   gcMajor?: RunMetricPoint[]
   gcMajorBy?: Record<string, RunMetricPoint[]>
   statsOpen?: boolean
+  fadingOut?: boolean
 }
 
 const NO_POINTS: RunMetricPoint[] = []
@@ -51,7 +52,7 @@ function describeLatency(row: LoadCompareRow) {
   return `client p50 ${formatMs(row.clientP50)} · server p50 ${formatMs(row.serverP50)}`
 }
 
-const LoadRunCharts = ({ rows, route, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUsed = NO_POINTS, memoryUsed = NO_POINTS, pressure = NO_POINTS, gcTime = NO_POINTS, gcMajor = NO_POINTS, gcMajorBy = NO_REASONS, statsOpen = false }: Props) => {
+const LoadRunCharts = ({ rows, route, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUsed = NO_POINTS, memoryUsed = NO_POINTS, pressure = NO_POINTS, gcTime = NO_POINTS, gcMajor = NO_POINTS, gcMajorBy = NO_REASONS, statsOpen = false, fadingOut = false }: Props) => {
   const [hoveredTime, setHoveredTime] = useState<number | null>(null)
   const [pinnedTime, setPinnedTime] = useState<number | null>(null)
   const pinKey = rows.length > 0 ? `${rows[0].bucket}|${rows[rows.length - 1].bucket}` : ''
@@ -119,6 +120,7 @@ const LoadRunCharts = ({ rows, route, step, cpu = NO_POINTS, memory = NO_POINTS,
         chartLeft={chartLeft}
         setYLabelWidth={setRpsYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
+        fadingOut={fadingOut}
         expandable
         tooltip
         pinTooltip
@@ -141,6 +143,7 @@ const LoadRunCharts = ({ rows, route, step, cpu = NO_POINTS, memory = NO_POINTS,
         chartLeft={chartLeft}
         setYLabelWidth={setLatencyYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
+        fadingOut={fadingOut}
         expandable
         tooltip
         pinTooltip
@@ -166,6 +169,7 @@ const LoadRunCharts = ({ rows, route, step, cpu = NO_POINTS, memory = NO_POINTS,
           chartLeft={chartLeft}
           setYLabelWidth={setResourcesYLabelWidth}
             strokeWidth={RUN_STROKE_WIDTH}
+          fadingOut={fadingOut}
           expandable
           tooltip
           pinTooltip
@@ -203,6 +207,7 @@ const LoadRunCharts = ({ rows, route, step, cpu = NO_POINTS, memory = NO_POINTS,
                 chartLeft={chartLeft}
                 setYLabelWidth={setPressureYLabelWidth}
                 strokeWidth={RUN_STROKE_WIDTH}
+                fadingOut={fadingOut}
                 tooltip
                 pinTooltip
                 tooltipKeys={['pressure', 'gc']}
