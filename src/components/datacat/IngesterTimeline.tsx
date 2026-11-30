@@ -15,6 +15,7 @@ interface Props {
   setHoveredTime: (time: number | null) => void
   pinnedTime?: number | null
   setPinnedTime?: (time: number | null) => void
+  fadingOut?: boolean
 }
 
 interface PlacedSpan {
@@ -79,7 +80,7 @@ function findSpanAt(placedSpans: PlacedSpan[], time: number) {
   return null
 }
 
-const IngesterTimeline = ({ spans, from, to, chartLeft, hoveredTime, setHoveredTime, pinnedTime = null, setPinnedTime }: Props) => {
+const IngesterTimeline = ({ spans, from, to, chartLeft, hoveredTime, setHoveredTime, pinnedTime = null, setPinnedTime, fadingOut = false }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerOver, setPointerOver] = useState(false)
 
@@ -199,7 +200,9 @@ const IngesterTimeline = ({ spans, from, to, chartLeft, hoveredTime, setHoveredT
 
         <g clipPath={`url(#${clipId})`}>
           <rect className="ing-span idle" x={chartLeft} y={0} width={plotWidth} height={HEIGHT} />
-          {placedSpans.map(renderSpan)}
+          <g className={`dc-lines ${fadingOut ? 'out' : ''}`}>
+            {placedSpans.map(renderSpan)}
+          </g>
         </g>
 
         {pinnedX !== null && <line x1={pinnedX} x2={pinnedX} y1={0} y2={HEIGHT} stroke="var(--dc-border-strong)" />}

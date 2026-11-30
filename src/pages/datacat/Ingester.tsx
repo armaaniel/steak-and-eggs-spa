@@ -9,6 +9,7 @@ import RangeSelect from '../../components/datacat/RangeSelect'
 import { findSession } from '../../components/datacat/marketSession'
 import { DATACAT_RANGE_MS, type DatacatRange } from '../../hooks/useDatacatRange'
 import useTransition from '../../hooks/useTransition.ts'
+import useFadeSwap from '../../hooks/useFadeSwap.ts'
 import { findNearestPoint } from '../../components/datacat/timeSeries'
 import { HEIGHT, Y_LABEL_GAP } from '../../components/datacat/bucketChart'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
@@ -195,8 +196,6 @@ function Ingester() {
     return { from: now - DATACAT_RANGE_MS[range], to: now }
   }, [sessionsBack, range])
 
-  const shownTo = timeWindow.to - MINUTE_MS
-
   const changeRange = (nextRange: DatacatRange) => {
     setDetail(null)
     setPinnedTime(null)
@@ -212,11 +211,15 @@ function Ingester() {
 
   const recordsPerPage = 10
 
-  const { loading, error, data } = useQuery<IngesterData>(GET_INGESTER, {
+  const { loading, error, data: liveData } = useQuery<IngesterData>(GET_INGESTER, {
     variables: { from: toIso(timeWindow.from), to: toIso(timeWindow.to) },
   })
 
-  const isLoaded = useTransition(loading, data || error)
+  const isLoaded = useTransition(loading, liveData || error)
+  const { shown, fadingOut } = useFadeSwap({ data: liveData, timeWindow }, `${timeWindow.from}|${timeWindow.to}`, !loading)
+  const data = shown?.data
+  const shownWindow = shown?.timeWindow ?? timeWindow
+  const shownTo = shownWindow.to - MINUTE_MS
 
   const uptime = data?.ingesterUptime
   const spans = data?.ingesterSpans || []
@@ -274,7 +277,7 @@ function Ingester() {
         </div>
       ) : (
         <>
-          <div className={`positions-container ing-timeline-card ${isLoaded && !loading ? 'loaded' : ''}`}>
+          <div className={`positions-container ing-timeline-card chart-fade ${isLoaded ? 'loaded' : ''} ${fadingOut ? 'dimmed' : ''}`}>
             <div className="ing-uptime">
               <p className="ing-pct">{uptime?.pct?.toFixed(2) ?? '0.00'}%</p>
               <p className="ing-pct-label">streaming, excluding idle</p>
@@ -303,17 +306,17 @@ function Ingester() {
               </div>
             </div>
 
-            <IngesterTimeline spans={spans} from={timeWindow.from} to={shownTo} chartLeft={chartLeft} hoveredTime={hoveredTime} setHoveredTime={setHoveredTime} pinnedTime={pinnedTime} setPinnedTime={setPinnedTime} />
+            <IngesterTimeline spans={spans} from={shownWindow.from} to={shownTo} chartLeft={chartLeft} hoveredTime={hoveredTime} setHoveredTime={setHoveredTime} pinnedTime={pinnedTime} setPinnedTime={setPinnedTime} fadingOut={fadingOut} />
           </div>
 
-          <div className={`positions-container ${isLoaded && !loading ? 'loaded' : ''}`}>
+          <div className={`positions-container chart-fade ${isLoaded ? 'loaded' : ''} ${fadingOut ? 'dimmed' : ''}`}>
             <div className="lr-panels">
               <TimeSeriesChart
                 title="Throughput"
                 tooltip
                 drawIn
                 lines={rateLines}
-                from={timeWindow.from}
+                from={shownWindow.from}
                 to={shownTo}
                 yAxis="auto"
                 formatValue={formatRate}
@@ -326,6 +329,7 @@ function Ingester() {
                 hoverDetail={detailRate ? describeRate(detailRate.point) : undefined}
                 chartLeft={chartLeft}
                 setYLabelWidth={setRateYLabelWidth}
+                fadingOut={fadingOut}
                 note={rate.length === 0 ? 'No samples in this window' : undefined}
               />
             </div>
@@ -336,7 +340,7 @@ function Ingester() {
                 tooltip
                 drawIn
                 lines={lagLines}
-                from={timeWindow.from}
+                from={shownWindow.from}
                 to={shownTo}
                 yAxis="auto"
                 formatValue={formatLag}
@@ -350,6 +354,7 @@ function Ingester() {
                 zeroLine
                 chartLeft={chartLeft}
                 setYLabelWidth={setLagYLabelWidth}
+                fadingOut={fadingOut}
                 note={lag.length === 0 ? 'No samples in this window' : undefined}
               />
             </div>
@@ -367,7 +372,7 @@ function Ingester() {
                   <TimeSeriesChart
                     title=""
                     lines={resourceLines}
-                    from={timeWindow.from}
+                    from={shownWindow.from}
                     to={shownTo}
                     yAxis="percent"
                     curve={curveLinear}
@@ -380,6 +385,7 @@ function Ingester() {
                     showHoverTime={false}
                     chartLeft={chartLeft}
                     setYLabelWidth={setResourcesYLabelWidth}
+                    fadingOut={fadingOut}
                     note={resources.length === 0 ? 'No CloudWatch data in this window' : undefined}
                   />
                 </div>
@@ -387,13 +393,13 @@ function Ingester() {
             </div>
           </div>
 
-          <div className={`positions-container ${isLoaded && !loading ? 'loaded' : ''}`}>
+          <div className={`positions-container chart-fade ${isLoaded ? 'loaded' : ''} ${fadingOut ? 'dimmed' : ''}`}>
             <p className="ing-card-title">Boots</p>
 
             <TraceTable traceData={boots} columns={bootColumns} selectedTrace={selectedBoot} setSelectedTrace={selectBoot} recordsPerPage={recordsPerPage} error={error} emptyMessage="No boots in this window" />
           </div>
 
-          <div className={`positions-container ${isLoaded && !loading ? 'loaded' : ''}`}>
+          <div className={`positions-container chart-fade ${isLoaded ? 'loaded' : ''} ${fadingOut ? 'dimmed' : ''}`}>
             <p className="ing-card-title">Connections</p>
 
             <TraceTable traceData={connections} columns={connectionColumns} selectedTrace={selectedConnection} setSelectedTrace={selectConnection} recordsPerPage={recordsPerPage} error={error} emptyMessage="No connections in this window" />
