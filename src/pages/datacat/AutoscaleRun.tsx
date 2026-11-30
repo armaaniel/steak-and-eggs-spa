@@ -2,6 +2,7 @@ import { gql, useQuery } from '@apollo/client'
 import { useState } from 'react'
 import AutoscaleComparison from '../../components/datacat/AutoscaleComparison'
 import AutoscaleRunCharts from '../../components/datacat/AutoscaleRunCharts'
+import AutoscaleRunTotals from '../../components/datacat/AutoscaleRunTotals'
 import LoadNav from '../../components/datacat/LoadNav'
 import useTransition from '../../hooks/useTransition.ts'
 import type { AutoscaleRunDetail, AutoscaleRunSummary } from '../../lib/types.ts'
@@ -19,10 +20,14 @@ const GET_AUTOSCALE_RUNS = gql`
       saturatedAt
       secondsToFirstScaleOut
       secondsToFullCapacity
+      stepTasks
+      stepGaps
+      secondsBetweenSteps
       kills
-      maxTasks
-      totalRequests
       failedRequests
+      droppedRequests
+      servedRequests
+      offeredRequests
     }
   }
 `
@@ -127,6 +132,8 @@ const AutoscaleRun = () => {
         <div className="as-table-wrap">
           <AutoscaleComparison runs={runs} selectedRunId={current?.runId || null} onSelect={setSelected} />
         </div>
+
+        {current && <AutoscaleRunTotals run={current} />}
 
         {renderCharts()}
       </div>

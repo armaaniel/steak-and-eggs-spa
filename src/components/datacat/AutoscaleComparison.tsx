@@ -27,6 +27,22 @@ function formatDuration(seconds: number | null) {
   return `${(seconds / 60).toFixed(1)} min`
 }
 
+function formatGap(seconds: number | null) {
+  if (seconds === null) {
+    return '-'
+  }
+
+  return `${seconds} s`
+}
+
+function formatShare(part: number | null, whole: number | null) {
+  if (part === null || !whole) {
+    return '-'
+  }
+
+  return `${Math.round((part / whole) * 100)}%`
+}
+
 function formatCount(value: number | null) {
   if (value === null) {
     return '-'
@@ -115,9 +131,10 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
             <span className="as-cell as-index">{number}</span>
             <span className="as-cell">{run.label}</span>
             <span className="as-cell as-number">{formatDuration(run.secondsToFirstScaleOut)}</span>
+            <span className="as-cell as-number">{formatGap(run.secondsBetweenSteps)}</span>
             <span className="as-cell as-number">{formatDuration(run.secondsToFullCapacity)}</span>
+            <span className="as-cell as-number">{formatShare(run.servedRequests, run.offeredRequests)}</span>
             <span className={warnClass(run.kills > 0)}>{run.kills}</span>
-            <span className="as-cell as-number">{formatCount(run.maxTasks)}</span>
             <span className={warnClass(Boolean(run.failedRequests))}>{formatCount(run.failedRequests)}</span>
             <span className="as-cell as-chevron-cell" aria-hidden="true">
               {selected && <span className={chevronClass()}>›</span>}
@@ -134,9 +151,10 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
         <span className="as-heading as-index">Run</span>
         <span className="as-heading">What changed</span>
         <span className="as-heading as-number">First scale-out</span>
+        <span className="as-heading as-number">Step gap</span>
         <span className="as-heading as-number">{peakHeading(runs)}</span>
+        <span className="as-heading as-number">Served</span>
         <span className="as-heading as-number">Kills</span>
-        <span className="as-heading as-number">Max tasks</span>
         <span className="as-heading as-number">Failed</span>
         <span className="as-heading" />
       </div>

@@ -327,10 +327,14 @@ export interface AutoscaleRunSummary {
 	saturatedAt:string | null
 	secondsToFirstScaleOut:number | null
 	secondsToFullCapacity:number | null
+	stepTasks:number[]
+	stepGaps:number[]
+	secondsBetweenSteps:number | null
 	kills:number
-	maxTasks:number | null
-	totalRequests:number | null
 	failedRequests:number | null
+	droppedRequests:number | null
+	servedRequests:number | null
+	offeredRequests:number | null
 }
 
 export interface AutoscaleMinute {
