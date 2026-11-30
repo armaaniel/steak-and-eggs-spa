@@ -66,11 +66,12 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
       return
     }
 
-    if (runId !== selectedRunId) {
-      onSelect(runId)
+    if (runId === selectedRunId) {
+      setOpen(false)
+      return
     }
 
-    setOpen(false)
+    onSelect(runId)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
