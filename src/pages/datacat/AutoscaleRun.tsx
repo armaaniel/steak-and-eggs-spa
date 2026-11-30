@@ -3,7 +3,6 @@ import { useState } from 'react'
 import AutoscaleComparison from '../../components/datacat/AutoscaleComparison'
 import AutoscaleRunCharts from '../../components/datacat/AutoscaleRunCharts'
 import LoadNav from '../../components/datacat/LoadNav'
-import Select from '../../components/datacat/Select'
 import useTransition from '../../hooks/useTransition.ts'
 import type { AutoscaleRunDetail, AutoscaleRunSummary } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
@@ -68,10 +67,6 @@ interface RunData {
   autoscaleRun: AutoscaleRunDetail | null
 }
 
-function runOptionLabel(run: AutoscaleRunSummary, index: number) {
-  return `${index + 1} · ${run.label}`
-}
-
 const AutoscaleRun = () => {
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -88,7 +83,6 @@ const AutoscaleRun = () => {
 
   const [openedFromCache] = useState(data !== undefined)
   const isLoaded = useTransition(loading, data || error) || openedFromCache
-  const runOptions = runs.map((run, index) => ({ value: run.runId, label: runOptionLabel(run, index) }))
 
   function renderCharts() {
     if (error) {
@@ -121,8 +115,6 @@ const AutoscaleRun = () => {
   return (
     <>
       <div className="lr-header">
-        <Select label="Run" value={current?.runId || ''} onChange={setSelected} options={runOptions} loaded={isLoaded} />
-
         <LoadNav />
       </div>
 

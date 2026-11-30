@@ -1,3 +1,4 @@
+import { useState, type KeyboardEvent } from 'react'
 import type { AutoscaleRunSummary } from '../../lib/types.ts'
 import '../../stylesheets/datacat/autoscale.css'
 
@@ -5,6 +6,11 @@ interface Props {
   runs: AutoscaleRunSummary[]
   selectedRunId: string | null
   onSelect: (runId: string) => void
+}
+
+interface NumberedRun {
+  run: AutoscaleRunSummary
+  number: number
 }
 
 const MINUTE_THRESHOLD_SECONDS = 90
@@ -39,59 +45,103 @@ function peakHeading(runs: AutoscaleRunSummary[]) {
   return `Full ${peak.toLocaleString()}/s`
 }
 
+function newestFirst(runs: AutoscaleRunSummary[]): NumberedRun[] {
+  return runs.map((run, index) => ({ run, number: index + 1 })).reverse()
+}
+
+function warnClass(warn: boolean) {
+  if (warn) {
+    return 'as-cell as-number warn'
+  }
+
+  return 'as-cell as-number'
+}
+
 const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
-  function rowClass(run: AutoscaleRunSummary) {
-    if (run.runId === selectedRunId) {
-      return 'as-row selected'
+  const [open, setOpen] = useState(false)
+
+  function handleRowClick(runId: string) {
+    if (!open) {
+      setOpen(true)
+      return
     }
 
-    return 'as-row'
+    if (runId !== selectedRunId) {
+      onSelect(runId)
+    }
+
+    setOpen(false)
   }
 
-  function failedClass(run: AutoscaleRunSummary) {
-    if (run.failedRequests) {
-      return 'as-cell as-number warn'
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape' && open) {
+      setOpen(false)
     }
-
-    return 'as-cell as-number'
   }
 
-  function killsClass(run: AutoscaleRunSummary) {
-    if (run.kills > 0) {
-      return 'as-cell as-number warn'
+  function wrapClass(selected: boolean) {
+    if (open || selected) {
+      return 'as-row-wrap open'
     }
 
-    return 'as-cell as-number'
+    return 'as-row-wrap'
+  }
+
+  function rowClass(selected: boolean) {
+    if (selected) {
+      return 'as-grid as-row selected'
+    }
+
+    return 'as-grid as-row'
+  }
+
+  function chevronClass() {
+    if (open) {
+      return 'as-chevron open'
+    }
+
+    return 'as-chevron'
+  }
+
+  function renderRow({ run, number }: NumberedRun) {
+    const selected = run.runId === selectedRunId
+    const visible = open || selected
+
+    return (
+      <div key={run.runId} className={wrapClass(selected)} inert={!visible}>
+        <div className="as-row-inner">
+          <button type="button" className={rowClass(selected)} onClick={() => handleRowClick(run.runId)} aria-expanded={selected ? open : undefined} aria-current={selected ? 'true' : undefined}>
+            <span className="as-cell as-index">{number}</span>
+            <span className="as-cell">{run.label}</span>
+            <span className="as-cell as-number">{formatDuration(run.secondsToFirstScaleOut)}</span>
+            <span className="as-cell as-number">{formatDuration(run.secondsToFullCapacity)}</span>
+            <span className={warnClass(run.kills > 0)}>{run.kills}</span>
+            <span className="as-cell as-number">{formatCount(run.maxTasks)}</span>
+            <span className={warnClass(Boolean(run.failedRequests))}>{formatCount(run.failedRequests)}</span>
+            <span className="as-cell as-chevron-cell" aria-hidden="true">
+              {selected && <span className={chevronClass()}>›</span>}
+            </span>
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <table className="as-table">
-      <thead>
-        <tr>
-          <th className="as-heading as-index">Run</th>
-          <th className="as-heading">What changed</th>
-          <th className="as-heading as-number">First scale-out</th>
-          <th className="as-heading as-number">{peakHeading(runs)}</th>
-          <th className="as-heading as-number">Kills</th>
-          <th className="as-heading as-number">Max tasks</th>
-          <th className="as-heading as-number">Failed</th>
-        </tr>
-      </thead>
+    <div className="as-comparison" onKeyDown={handleKeyDown}>
+      <div className="as-grid as-heading-row">
+        <span className="as-heading as-index">Run</span>
+        <span className="as-heading">What changed</span>
+        <span className="as-heading as-number">First scale-out</span>
+        <span className="as-heading as-number">{peakHeading(runs)}</span>
+        <span className="as-heading as-number">Kills</span>
+        <span className="as-heading as-number">Max tasks</span>
+        <span className="as-heading as-number">Failed</span>
+        <span className="as-heading" />
+      </div>
 
-      <tbody>
-        {runs.map((run, index) => (
-          <tr key={run.runId} className={rowClass(run)} onClick={() => onSelect(run.runId)}>
-            <td className="as-cell as-index">{index + 1}</td>
-            <td className="as-cell">{run.label}</td>
-            <td className="as-cell as-number">{formatDuration(run.secondsToFirstScaleOut)}</td>
-            <td className="as-cell as-number">{formatDuration(run.secondsToFullCapacity)}</td>
-            <td className={killsClass(run)}>{run.kills}</td>
-            <td className="as-cell as-number">{formatCount(run.maxTasks)}</td>
-            <td className={failedClass(run)}>{formatCount(run.failedRequests)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      {newestFirst(runs).map(renderRow)}
+    </div>
   )
 }
 
