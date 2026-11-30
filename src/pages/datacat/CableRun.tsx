@@ -6,6 +6,7 @@ import Select from '../../components/datacat/Select'
 import SegmentedToggle from '../../components/datacat/SegmentedToggle'
 import { STEP_OPTIONS, runFetchPolicy } from '../../components/datacat/runCharts'
 import useTransition from '../../hooks/useTransition.ts'
+import useFadeSwap from '../../hooks/useFadeSwap.ts'
 import type { CableRunSummary, CableCompareRow, RunMetricPoint } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 
@@ -147,21 +148,24 @@ const CableRun = () => {
 
   const fetchPolicy = runFetchPolicy(current?.endedAt)
 
-  const { loading, error, data } = useQuery<CompareData>(GET_CABLE_COMPARE, {
+  const { loading, error, data: liveData } = useQuery<CompareData>(GET_CABLE_COMPARE, {
     variables: { runId: current?.runId, step },
     skip: !current,
     fetchPolicy,
   })
 
-  const { loading: metricsLoading, data: metricsData } = useQuery<MetricsData>(GET_RUN_METRICS, {
+  const { loading: metricsLoading, data: liveMetrics } = useQuery<MetricsData>(GET_RUN_METRICS, {
     variables: { runId: current?.runId, step },
     skip: !current,
     fetchPolicy,
   })
 
   const chartsLoading = loading || metricsLoading
-  const [openedFromCache] = useState(data !== undefined)
-  const isLoaded = useTransition(chartsLoading, data || error) || openedFromCache
+  const [openedFromCache] = useState(liveData !== undefined)
+  const isLoaded = useTransition(chartsLoading, liveData || error) || openedFromCache
+  const { shown, fadingOut } = useFadeSwap({ data: liveData, metricsData: liveMetrics, step }, current && `${current.runId}|${step}`, !chartsLoading)
+  const data = shown?.data
+  const metricsData = shown?.metricsData
   const rows = data?.cableCompare || []
   const cpu = metricsData?.cpu || []
   const memory = metricsData?.memory || []
@@ -218,11 +222,13 @@ const CableRun = () => {
         </button>
       </div>
 
-      <div className={`positions-container ${isLoaded && !chartsLoading ? 'loaded' : ''}`}>
+      <div className={`positions-container ${isLoaded ? 'loaded' : ''}`}>
         {error ? (
           <p className="lr-message">Unable to load this run, please try again</p>
         ) : (
-          <CableRunCharts rows={rows} step={step} cpu={cpu} memory={memory} cpuUsed={cpuUsed} memoryUsed={memoryUsed} pressure={pressure} gcTime={gcTime} gcMajor={gcMajor} gcMajorBy={gcMajorBy} statsOpen={statsOpen} />
+          <div className={`chart-fade ${fadingOut ? 'dimmed' : ''}`}>
+            <CableRunCharts rows={rows} step={shown?.step ?? step} cpu={cpu} memory={memory} cpuUsed={cpuUsed} memoryUsed={memoryUsed} pressure={pressure} gcTime={gcTime} gcMajor={gcMajor} gcMajorBy={gcMajorBy} statsOpen={statsOpen} fadingOut={fadingOut} />
+          </div>
         )}
       </div>
     </>

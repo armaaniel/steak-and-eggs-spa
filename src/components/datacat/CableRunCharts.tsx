@@ -20,6 +20,7 @@ interface Props {
   gcMajor?: RunMetricPoint[]
   gcMajorBy?: Record<string, RunMetricPoint[]>
   statsOpen?: boolean
+  fadingOut?: boolean
 }
 
 type Panel = 'fanout' | 'lag' | 'resources'
@@ -66,7 +67,7 @@ function describeFanout(row: CableCompareRow, bucketSeconds: number) {
   return `${published === null ? '-' : formatRate(published)} published`
 }
 
-const CableRunCharts = ({ rows, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUsed = NO_POINTS, memoryUsed = NO_POINTS, pressure = NO_POINTS, gcTime = NO_POINTS, gcMajor = NO_POINTS, gcMajorBy = NO_REASONS, statsOpen = false }: Props) => {
+const CableRunCharts = ({ rows, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUsed = NO_POINTS, memoryUsed = NO_POINTS, pressure = NO_POINTS, gcTime = NO_POINTS, gcMajor = NO_POINTS, gcMajorBy = NO_REASONS, statsOpen = false, fadingOut = false }: Props) => {
   const [hoveredTime, setHoveredTime] = useState<number | null>(null)
   const [pinnedTime, setPinnedTime] = useState<number | null>(null)
   const pinKey = rows.length > 0 ? `${rows[0].at}|${rows[rows.length - 1].at}` : ''
@@ -156,6 +157,7 @@ const CableRunCharts = ({ rows, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUs
         chartLeft={chartLeft}
         setYLabelWidth={setFanoutYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
+        fadingOut={fadingOut}
         expandable
         tooltip
         pinTooltip
@@ -179,6 +181,7 @@ const CableRunCharts = ({ rows, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUs
           chartLeft={chartLeft}
           setYLabelWidth={setLagYLabelWidth}
             strokeWidth={RUN_STROKE_WIDTH}
+          fadingOut={fadingOut}
           expandable
           logToggle
           tooltip
@@ -205,6 +208,7 @@ const CableRunCharts = ({ rows, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUs
           chartLeft={chartLeft}
           setYLabelWidth={setResourcesYLabelWidth}
             strokeWidth={RUN_STROKE_WIDTH}
+          fadingOut={fadingOut}
           expandable
           tooltip
           pinTooltip
@@ -242,6 +246,7 @@ const CableRunCharts = ({ rows, step, cpu = NO_POINTS, memory = NO_POINTS, cpuUs
                 chartLeft={chartLeft}
                 setYLabelWidth={setPressureYLabelWidth}
                 strokeWidth={RUN_STROKE_WIDTH}
+                fadingOut={fadingOut}
                 tooltip
                 pinTooltip
                 tooltipKeys={['pressure', 'gc']}
