@@ -77,6 +77,8 @@ interface Props {
 const NO_MARKERS: ChartMarker[] = []
 const NO_LEGEND_MARKERS: LegendMarker[] = []
 const LEGEND_MARKER_HEIGHT = 12
+// the 3px dash pattern leaves a gap at one end, so insetting both ends centers the dashes
+const LEGEND_MARKER_INSET = 1.5
 const MARGIN_TOP = 8
 const MARGIN_BOTTOM = 6
 const TOOLTIP_STYLE_TRANSFORM = 'translate(-50%, calc(-100% - 10px))'
@@ -421,7 +423,7 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
     return (
       <span key={marker.key}>
         <svg className="dc-legend-marker" width="4" height={LEGEND_MARKER_HEIGHT} aria-hidden="true">
-          <line className={`dc-marker ${marker.tone}`} x1="2" x2="2" y1="0" y2={LEGEND_MARKER_HEIGHT} />
+          <line className={`dc-marker ${marker.tone}`} x1="2" x2="2" y1={LEGEND_MARKER_INSET} y2={LEGEND_MARKER_HEIGHT - LEGEND_MARKER_INSET} />
         </svg>
         {marker.label}
       </span>

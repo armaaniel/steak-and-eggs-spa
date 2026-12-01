@@ -17,6 +17,7 @@ interface Props {
 const LEAD_MS = 60 * 1000
 const TAIL_MS = 5 * 60 * 1000
 const MINUTE_MS = 60 * 1000
+const HALF_MINUTE_MS = MINUTE_MS / 2
 const SCALE_LEGEND: LegendMarker[] = [{ key: 'scale', label: 'scaling decision', tone: 'scale' }]
 const NO_LEGEND_MARKERS: LegendMarker[] = []
 
@@ -30,21 +31,31 @@ function inWindow(at: string, from: number, to: number) {
   return time >= from && time <= to
 }
 
+// rates, percentiles and maximums describe their whole minute, so they sit mid-minute next to the exact-time markers
+function midMinute(minute: AutoscaleMinute) {
+  return toTime(minute.at) + HALF_MINUTE_MS
+}
+
+// the load balancer counts healthy tasks once a minute, at its end
+function endOfMinute(minute: AutoscaleMinute) {
+  return toTime(minute.at) + MINUTE_MS
+}
+
 function toRequestLines(minutes: AutoscaleMinute[]): ChartLine[] {
   return [
-    { key: 'offered', label: 'offered', color: SERIES_TWO, points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.offered })) },
-    { key: 'served', label: 'served', color: SERIES_ONE, points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.served })) },
+    { key: 'offered', label: 'offered', color: SERIES_TWO, points: minutes.map((minute) => ({ time: midMinute(minute), value: minute.offered })) },
+    { key: 'served', label: 'served', color: SERIES_ONE, points: minutes.map((minute) => ({ time: midMinute(minute), value: minute.served })) },
   ]
 }
 
 function toTaskLines(minutes: AutoscaleMinute[]): ChartLine[] {
-  return [{ key: 'healthy', label: 'healthy tasks', color: 'var(--dc-healthy)', points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.healthy })) }]
+  return [{ key: 'healthy', label: 'healthy tasks', color: 'var(--dc-healthy)', points: minutes.map((minute) => ({ time: endOfMinute(minute), value: minute.healthy })) }]
 }
 
 function toLatencyLines(minutes: AutoscaleMinute[]): ChartLine[] {
   return [
-    { key: 'p99', label: 'p99', color: 'var(--dc-latency-p99)', points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.p99Ms })) },
-    { key: 'p50', label: 'p50', color: 'var(--dc-latency-p50)', points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.p50Ms })) },
+    { key: 'p99', label: 'p99', color: 'var(--dc-latency-p99)', points: minutes.map((minute) => ({ time: midMinute(minute), value: minute.p99Ms })) },
+    { key: 'p50', label: 'p50', color: 'var(--dc-latency-p50)', points: minutes.map((minute) => ({ time: midMinute(minute), value: minute.p50Ms })) },
   ]
 }
 
@@ -55,7 +66,7 @@ function toCpuLines(run: AutoscaleRunDetail, minutes: AutoscaleMinute[], from: n
     return [{ key: 'cpu', label: 'hottest task, every 10 s', color: 'var(--dc-cpu)', points: points.map((point) => ({ time: toTime(point.at), value: point.max })) }]
   }
 
-  return [{ key: 'cpu', label: 'hottest task, every minute', color: 'var(--dc-cpu)', points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.cpuMax })) }]
+  return [{ key: 'cpu', label: 'hottest task, every minute', color: 'var(--dc-cpu)', points: minutes.map((minute) => ({ time: midMinute(minute), value: minute.cpuMax })) }]
 }
 
 function kills(run: AutoscaleRunDetail) {
@@ -107,7 +118,7 @@ const AutoscaleRunCharts = ({ run, longestGap }: Props) => {
   const scaleMarkers = useMemo(() => toScaleMarkers(run), [run])
   const decisionMarkers = useMemo(() => [...scaleMarkers, ...killMarkers], [scaleMarkers, killMarkers])
   const taskLegendMarkers = scaleMarkers.length > 0 ? SCALE_LEGEND : NO_LEGEND_MARKERS
-  const minuteMarks = useMemo(() => minutes.map((minute) => ({ time: toTime(minute.at) })), [minutes])
+  const minuteMarks = useMemo(() => minutes.map((minute) => ({ time: midMinute(minute) })), [minutes])
 
   if (!minutes.length) {
     return <p className="lr-message">No minutes recorded for this run.</p>
@@ -121,7 +132,7 @@ const AutoscaleRunCharts = ({ run, longestGap }: Props) => {
     const nearest = findNearestPoint(minuteMarks, detailTime)
 
     if (nearest) {
-      hoverDetail = describeMinute(run, nearest.time) || undefined
+      hoverDetail = describeMinute(run, nearest.time - HALF_MINUTE_MS) || undefined
     }
   }
 
