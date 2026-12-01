@@ -93,7 +93,7 @@ export const AUTOSCALE_CONFIGS: AutoscaleConfig[] = [
   {
     runId: '43a5d426-a9f5-4c28-a2d7-ce62082cfa11',
     settings: settings(
-      "The busiest task's CPU, which each task reports itself every 10 s once Puma has booted. Two readings in a row over 90% scale out.",
+      "The busiest task's CPU, which each task reports itself every 10s once Puma has booted. Two readings in a row over 90% scale out.",
       DOUBLE_STEP,
       '30 s after each scale-out before the next.',
       LISTENER_CHECKS('10 s'),
@@ -105,7 +105,7 @@ export const AUTOSCALE_CONFIGS: AutoscaleConfig[] = [
   {
     runId: '98c5f928-16ae-4bfc-82cb-0f5612dfe5c8',
     settings: settings(
-      "The busiest task's CPU, which each task reports itself every 10 s once Puma has booted. One reading over 60% scales out.",
+      "The busiest task's CPU, which each task reports itself every 10s once Puma has booted. One reading over 60% scales out.",
       DOUBLE_STEP,
       'None. The next step can start as soon as AWS finishes the last one.',
       LISTENER_CHECKS('5 s'),
