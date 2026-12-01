@@ -165,6 +165,10 @@
 	font-size:13px;
 }
 
+.as-steps-note {
+	margin-top:0.25rem;
+}
+
 .as-steps-key {
 	display:flex;
 	flex-wrap:wrap;

@@ -68,6 +68,7 @@ const GET_AUTOSCALE_RUN = gql`
         startingSeconds
         completingSeconds
         waitingSeconds
+        runningFromLogs
       }
     }
   }
