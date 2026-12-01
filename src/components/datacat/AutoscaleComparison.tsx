@@ -129,7 +129,6 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
         <div className="as-row-inner">
           <button type="button" className={rowClass(selected)} onClick={() => handleRowClick(run.runId)} aria-expanded={selected ? open : undefined} aria-current={selected ? 'true' : undefined}>
             <span className="as-cell as-index">{number}</span>
-            <span className="as-cell">{run.label}</span>
             <span className="as-cell as-number">{formatDuration(run.secondsToFirstScaleOut)}</span>
             <span className="as-cell as-number">{formatGap(run.secondsBetweenSteps)}</span>
             <span className="as-cell as-number">{formatDuration(run.secondsToFullCapacity)}</span>
@@ -149,7 +148,6 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
     <div className="as-comparison" onKeyDown={handleKeyDown}>
       <div className="as-grid as-heading-row">
         <span className="as-heading as-index">Run</span>
-        <span className="as-heading">What changed</span>
         <span className="as-heading as-number">First scale-out</span>
         <span className="as-heading as-number">Step gap</span>
         <span className="as-heading as-number">{peakHeading(runs)}</span>
