@@ -148,7 +148,6 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         setYLabelWidth={setRequestsYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
         markers={killMarkers}
-        expandable
         tooltip
         pinTooltip
       />
