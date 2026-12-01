@@ -36,8 +36,8 @@ const AutoscaleConfiguration = ({ runId }: Props) => {
 
   return (
     <AutoscaleSection title="Configuration" className="as-section-top">
-      {previous !== null && <p className="as-config-note">Highlighted settings changed since run {index}.</p>}
       <dl className="as-config">{AUTOSCALE_CONFIGS[index].settings.map(renderSetting)}</dl>
+      {previous !== null && <p className="as-config-note">Highlighted settings changed since run {index}</p>}
     </AutoscaleSection>
   )
 }
