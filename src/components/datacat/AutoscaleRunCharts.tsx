@@ -3,6 +3,7 @@ import { curveStepAfter } from 'd3-shape'
 import TimeSeriesChart, { type ChartLine, type ChartMarker, type LegendMarker } from './TimeSeriesChart'
 import { findNearestPoint } from './timeSeries'
 import { Y_LABEL_GAP } from './bucketChart'
+import AutoscaleConfiguration from './AutoscaleConfiguration'
 import AutoscaleStepBreakdown from './AutoscaleStepBreakdown'
 import { PRESSURE_DRAWER_HEIGHT, RUN_STROKE_WIDTH, SERIES_ONE, SERIES_TWO, formatMs, formatPercent, formatWhole, toTime } from './runCharts'
 import type { AutoscaleMinute, AutoscaleRunDetail } from '../../lib/types.ts'
@@ -138,6 +139,8 @@ const AutoscaleRunCharts = ({ run, longestGap }: Props) => {
 
   return (
     <div className="lr-panels">
+      <AutoscaleConfiguration runId={run.runId} />
+
       {killMarkers.length > 0 && (
         <div className="as-marker-key">
           <span className="as-marker-glyph kill">│</span>

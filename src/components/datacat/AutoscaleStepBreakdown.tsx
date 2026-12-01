@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import AutoscaleSection from './AutoscaleSection'
 import type { AutoscaleStep } from '../../lib/types.ts'
 import '../../stylesheets/datacat/autoscale.css'
-import '../../stylesheets/datacat/ingester.css'
 
 interface Props {
   steps: AutoscaleStep[]
@@ -44,8 +43,6 @@ function isTimed(step: AutoscaleStep) {
 }
 
 const AutoscaleStepBreakdown = ({ steps, longestGap }: Props) => {
-  const [open, setOpen] = useState(false)
-
   if (!steps.length) {
     return null
   }
@@ -112,20 +109,7 @@ const AutoscaleStepBreakdown = ({ steps, longestGap }: Props) => {
     )
   }
 
-  return (
-    <div className="as-steps">
-      <button type="button" className="ing-panel-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-        Where each step's time goes
-        <svg width="12" height="12" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" className={`stats-v ${open ? 'open' : ''}`}>
-          <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-
-      <div className={`as-collapse ${open ? 'open' : ''}`} inert={!open}>
-        <div className="as-collapse-inner">{renderBody()}</div>
-      </div>
-    </div>
-  )
+  return <AutoscaleSection title="Where each step's time goes">{renderBody()}</AutoscaleSection>
 }
 
 export default AutoscaleStepBreakdown
