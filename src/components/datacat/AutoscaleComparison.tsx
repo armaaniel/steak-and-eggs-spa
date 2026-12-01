@@ -148,8 +148,8 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
     <div className="as-comparison" onKeyDown={handleKeyDown}>
       <div className="as-grid as-heading-row">
         <span className="as-heading as-index">Run</span>
-        <span className="as-heading as-number">First scale-out</span>
-        <span className="as-heading as-number">Step gap</span>
+        <span className="as-heading as-number">First scaling decision</span>
+        <span className="as-heading as-number">Between decisions</span>
         <span className="as-heading as-number">{peakHeading(runs)}</span>
         <span className="as-heading as-number">Served</span>
         <span className="as-heading as-number">Kills</span>
