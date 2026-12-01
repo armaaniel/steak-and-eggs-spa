@@ -31,7 +31,7 @@ const CAP = '1 to 12 tasks of 0.25 vCPU.'
 
 function settings(trigger: string, step: string, cooldown: string, healthChecks: string, routing: string, drain: string, capacity: string): AutoscaleSetting[] {
   return [
-    { name: 'Trigger', value: trigger },
+    { name: 'Scaling trigger', value: trigger },
     { name: 'Step', value: step },
     { name: 'Cooldown', value: cooldown },
     { name: 'Health checks', value: healthChecks },
