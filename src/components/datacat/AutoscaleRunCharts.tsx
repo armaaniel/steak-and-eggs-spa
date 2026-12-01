@@ -209,7 +209,6 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         strokeWidth={RUN_STROKE_WIDTH}
         markers={markers}
         expandable
-        logToggle
         tooltip
         pinTooltip
       />
