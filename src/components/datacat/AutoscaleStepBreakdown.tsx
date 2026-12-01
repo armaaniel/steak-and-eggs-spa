@@ -110,10 +110,6 @@ const AutoscaleStepBreakdown = ({ steps, longestGap }: Props) => {
         </span>
         <span />
       </div>
-
-      {steps.some((step) => step.runningFromLogs) && (
-        <p className="as-steps-note">This run's ECS task records were overwritten, so task start ends at each new task's first log line, within a few seconds of when ECS saw it running.</p>
-      )}
     </div>
   )
 }

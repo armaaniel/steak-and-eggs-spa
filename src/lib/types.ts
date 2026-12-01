@@ -368,7 +368,6 @@ export interface AutoscaleStep {
 	startingSeconds:number | null
 	completingSeconds:number | null
 	waitingSeconds:number | null
-	runningFromLogs:boolean
 }
 
 export interface AutoscaleRunDetail {

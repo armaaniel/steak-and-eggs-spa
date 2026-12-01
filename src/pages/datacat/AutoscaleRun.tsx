@@ -68,7 +68,6 @@ const GET_AUTOSCALE_RUN = gql`
         startingSeconds
         completingSeconds
         waitingSeconds
-        runningFromLogs
       }
     }
   }
@@ -84,6 +83,7 @@ interface RunData {
 
 const AutoscaleRun = () => {
   const [selected, setSelected] = useState<string | null>(null)
+  const [statsOpen, setStatsOpen] = useState(false)
 
   const { error: runsError, data: runsData } = useQuery<RunsData>(GET_AUTOSCALE_RUNS, { fetchPolicy: 'cache-and-network' })
 
@@ -112,8 +112,27 @@ const AutoscaleRun = () => {
 
     return (
       <div className={`chart-fade ${loading ? 'dimmed' : ''}`}>
-        <AutoscaleStepBreakdown steps={shownRun.steps} longestGap={longestGap} />
         <AutoscaleRunCharts run={shownRun} />
+      </div>
+    )
+  }
+
+  function renderDrawer() {
+    if (!current) {
+      return null
+    }
+
+    return (
+      <div className={`as-drawer ${statsOpen ? 'open' : ''}`} inert={!statsOpen}>
+        <div className="as-drawer-inner">
+          <AutoscaleRunTotals run={current} />
+
+          {shownRun && !error && (
+            <div className={`chart-fade ${loading ? 'dimmed' : ''}`}>
+              <AutoscaleStepBreakdown steps={shownRun.steps} longestGap={longestGap} />
+            </div>
+          )}
+        </div>
       </div>
     )
   }
@@ -138,6 +157,12 @@ const AutoscaleRun = () => {
     <>
       <div className="lr-header">
         <LoadNav />
+
+        <button type="button" className={`lr-stats-toggle ${isLoaded ? 'loaded' : ''}`} onClick={() => setStatsOpen(!statsOpen)} aria-expanded={statsOpen} aria-label="Toggle run totals">
+          <svg width="12" height="12" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" className={`lr-v ${statsOpen ? 'open' : ''}`}>
+            <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
       </div>
 
       <div className={`positions-container ${isLoaded ? 'loaded' : ''}`}>
@@ -145,9 +170,10 @@ const AutoscaleRun = () => {
           <AutoscaleComparison runs={runs} selectedRunId={current?.runId || null} onSelect={setSelected} />
         </div>
 
-        {current && <AutoscaleRunTotals run={current} />}
-
-        {renderCharts()}
+        <div>
+          {renderCharts()}
+          {renderDrawer()}
+        </div>
       </div>
     </>
   )

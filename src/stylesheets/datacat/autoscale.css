@@ -99,17 +99,37 @@
 	overflow-x:auto;
 }
 
-.as-totals {
-	margin:0 0 1rem;
-	padding:0 1rem;
-	font-family: var(--font-ui);
-	font-size:12px;
-	color:var(--dc-text-muted);
+.as-drawer {
+	display:grid;
+	grid-template-rows:0fr;
+	opacity:0;
+	transition:grid-template-rows 150ms, opacity 150ms;
 }
 
-.as-totals span + span::before {
-	content:'·';
-	margin:0 0.5rem;
+.as-drawer.open {
+	grid-template-rows:1fr;
+	opacity:1;
+}
+
+.as-drawer-inner {
+	display:flex;
+	flex-direction:column;
+	row-gap:1.25rem;
+	min-height:0;
+	overflow:hidden;
+}
+
+.as-drawer-inner > :first-child {
+	margin-top:1rem;
+}
+
+.as-totals {
+	display:flex;
+	column-gap:2rem;
+	row-gap:0.5rem;
+	flex-wrap:wrap;
+	padding:0 1rem;
+	font-family: var(--font-ui);
 }
 
 .as-marker-key {
@@ -142,6 +162,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.as-drawer,
 	.as-row-wrap,
 	.as-row,
 	.as-chevron {
@@ -153,7 +174,6 @@
 	display:flex;
 	flex-direction:column;
 	row-gap:0.4rem;
-	margin:0 0 1.5rem;
 	padding:0 1rem;
 	font-family: var(--font-ui);
 	font-size:12px;
@@ -163,10 +183,6 @@
 .as-steps-title {
 	color:var(--dc-text);
 	font-size:13px;
-}
-
-.as-steps-note {
-	margin-top:0.25rem;
 }
 
 .as-steps-key {

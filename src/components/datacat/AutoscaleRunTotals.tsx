@@ -5,51 +5,42 @@ interface Props {
   run: AutoscaleRunSummary
 }
 
-function listOf(values: number[]) {
-  if (values.length === 1) {
-    return `${values[0]}`
+function formatCount(value: number | null) {
+  if (value === null) {
+    return '-'
   }
 
-  return `${values.slice(0, -1).join(', ')} and ${values[values.length - 1]}`
+  return value.toLocaleString()
 }
 
-function describeSteps(tasks: number[], gaps: number[]) {
-  if (tasks.length === 0) {
-    return 'never scaled out'
+function valueClass(value: number | null, tone: string) {
+  if (value) {
+    return `lr-stat-value ${tone}`
   }
 
-  if (tasks.length === 1) {
-    return `scaled out once, to ${tasks[0]} tasks`
-  }
-
-  const path = `${tasks.join(' → ')} tasks`
-
-  if (gaps.length === 1) {
-    return `${path}, ${gaps[0]} s apart`
-  }
-
-  if (gaps.every((gap) => gap === gaps[0])) {
-    return `${path}, a step every ${gaps[0]} s`
-  }
-
-  return `${path}, steps ${listOf(gaps)} s apart`
+  return 'lr-stat-value'
 }
 
 const AutoscaleRunTotals = ({ run }: Props) => {
   return (
-    <p className="as-totals">
-      {run.servedRequests !== null && run.offeredRequests !== null && (
-        <span>{run.servedRequests.toLocaleString()} served of {run.offeredRequests.toLocaleString()}</span>
-      )}
-
-      {Boolean(run.failedRequests) && <span>{run.failedRequests?.toLocaleString()} failed</span>}
-
-      {run.droppedRequests !== null && (
-        <span title="k6 skips a request when every virtual user is still waiting on a response">{run.droppedRequests.toLocaleString()} never sent by k6</span>
-      )}
-
-      <span>{describeSteps(run.stepTasks, run.stepGaps)}</span>
-    </p>
+    <div className="as-totals">
+      <div className="lr-stat">
+        <p className="lr-stat-label">Offered</p>
+        <p className="lr-stat-value">{formatCount(run.offeredRequests)}</p>
+      </div>
+      <div className="lr-stat">
+        <p className="lr-stat-label">Served</p>
+        <p className="lr-stat-value">{formatCount(run.servedRequests)}</p>
+      </div>
+      <div className="lr-stat" title="k6 skips a request when every virtual user is still waiting on a response">
+        <p className="lr-stat-label">Never sent</p>
+        <p className={valueClass(run.droppedRequests, 'warn')}>{formatCount(run.droppedRequests)}</p>
+      </div>
+      <div className="lr-stat">
+        <p className="lr-stat-label">Failed</p>
+        <p className={valueClass(run.failedRequests, 'critical')}>{formatCount(run.failedRequests)}</p>
+      </div>
+    </div>
   )
 }
 
