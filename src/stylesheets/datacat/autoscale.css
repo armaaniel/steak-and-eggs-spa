@@ -229,7 +229,7 @@
 }
 
 .as-config-row.changed dt {
-	color:var(--dc-sort-indicator);
+	color:var(--dc-latency-p99);
 }
 
 .as-steps-key {
