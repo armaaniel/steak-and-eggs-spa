@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { curveStepAfter } from 'd3-shape'
-import TimeSeriesChart, { type ChartLine, type ChartMarker } from './TimeSeriesChart'
+import TimeSeriesChart, { type ChartLine, type ChartMarker, type LegendMarker } from './TimeSeriesChart'
 import { findNearestPoint } from './timeSeries'
 import { Y_LABEL_GAP } from './bucketChart'
 import { RUN_STROKE_WIDTH, SERIES_ONE, SERIES_TWO, formatMs, formatPercent, formatWhole, toTime } from './runCharts'
@@ -14,6 +14,8 @@ interface Props {
 const LEAD_MS = 60 * 1000
 const TAIL_MS = 5 * 60 * 1000
 const MINUTE_MS = 60 * 1000
+const SCALE_LEGEND: LegendMarker[] = [{ key: 'scale', label: 'scaling decision', tone: 'scale' }]
+const NO_LEGEND_MARKERS: LegendMarker[] = []
 
 function formatRate(value: number) {
   return `${Math.round(value).toLocaleString()}/s`
@@ -100,6 +102,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
   const killMarkers = useMemo(() => toKillMarkers(run), [run])
   const scaleMarkers = useMemo(() => toScaleMarkers(run), [run])
   const decisionMarkers = useMemo(() => [...scaleMarkers, ...killMarkers], [scaleMarkers, killMarkers])
+  const taskLegendMarkers = scaleMarkers.length > 0 ? SCALE_LEGEND : NO_LEGEND_MARKERS
   const minuteMarks = useMemo(() => minutes.map((minute) => ({ time: toTime(minute.at) })), [minutes])
 
   if (!minutes.length) {
@@ -120,20 +123,10 @@ const AutoscaleRunCharts = ({ run }: Props) => {
 
   return (
     <div className="lr-panels">
-      {decisionMarkers.length > 0 && (
+      {killMarkers.length > 0 && (
         <div className="as-marker-key">
-          {scaleMarkers.length > 0 && (
-            <>
-              <span className="as-marker-glyph scale">┆</span>
-              <span>scaling decision</span>
-            </>
-          )}
-          {killMarkers.length > 0 && (
-            <>
-              <span className="as-marker-glyph kill">│</span>
-              <span>task replaced</span>
-            </>
-          )}
+          <span className="as-marker-glyph kill">│</span>
+          <span>task replaced</span>
         </div>
       )}
 
@@ -178,6 +171,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         setYLabelWidth={setTasksYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
         markers={decisionMarkers}
+        legendMarkers={taskLegendMarkers}
         integerTicks
         tooltip
         pinTooltip
@@ -200,7 +194,6 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         setYLabelWidth={setLatencyYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
         markers={decisionMarkers}
-        expandable
         tooltip
         pinTooltip
       />

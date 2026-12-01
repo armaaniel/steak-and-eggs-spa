@@ -21,6 +21,12 @@ export interface ChartMarker {
   tone: 'scale' | 'kill' | 'saturated'
 }
 
+export interface LegendMarker {
+  key: string
+  label: string
+  tone: ChartMarker['tone']
+}
+
 interface PinnedPointer {
   time: number
   y: number
@@ -63,11 +69,14 @@ interface Props {
   expandable?: boolean
   logToggle?: boolean
   markers?: ChartMarker[]
+  legendMarkers?: LegendMarker[]
   integerTicks?: boolean
   fadingOut?: boolean
 }
 
 const NO_MARKERS: ChartMarker[] = []
+const NO_LEGEND_MARKERS: LegendMarker[] = []
+const LEGEND_MARKER_HEIGHT = 12
 const MARGIN_TOP = 8
 const MARGIN_BOTTOM = 6
 const TOOLTIP_STYLE_TRANSFORM = 'translate(-50%, calc(-100% - 10px))'
@@ -143,7 +152,7 @@ function isPowerOfTen(value: number) {
   return Number.isInteger(Math.log10(value))
 }
 
-const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTime, setHoveredTime, pinnedTime, setPinnedTime, showTimeLabels, showHoverTime, hoverDetail, zeroLine = false, chartLeft, setYLabelWidth, note, height = HEIGHT, tooltip = false, tooltipKeys, tooltipExtraLines = [], pinTooltip = false, toggleLines = false, defaultHiddenKeys = [], strokeWidth = DEFAULT_STROKE_WIDTH, curve = curveMonotoneX, drawIn = false, expandable = false, logToggle = false, markers = NO_MARKERS, integerTicks = false, fadingOut = false }: Props) => {
+const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTime, setHoveredTime, pinnedTime, setPinnedTime, showTimeLabels, showHoverTime, hoverDetail, zeroLine = false, chartLeft, setYLabelWidth, note, height = HEIGHT, tooltip = false, tooltipKeys, tooltipExtraLines = [], pinTooltip = false, toggleLines = false, defaultHiddenKeys = [], strokeWidth = DEFAULT_STROKE_WIDTH, curve = curveMonotoneX, drawIn = false, expandable = false, logToggle = false, markers = NO_MARKERS, legendMarkers = NO_LEGEND_MARKERS, integerTicks = false, fadingOut = false }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
   const [pinnedPointer, setPinnedPointer] = useState<PinnedPointer | null>(null)
@@ -408,6 +417,17 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
     setHiddenKeys([...hiddenKeys, key])
   }
 
+  function renderLegendMarker(marker: LegendMarker) {
+    return (
+      <span key={marker.key}>
+        <svg className="dc-legend-marker" width="4" height={LEGEND_MARKER_HEIGHT} aria-hidden="true">
+          <line className={`dc-marker ${marker.tone}`} x1="2" x2="2" y1="0" y2={LEGEND_MARKER_HEIGHT} />
+        </svg>
+        {marker.label}
+      </span>
+    )
+  }
+
   function renderLegendEntry(chartLine: ChartLine) {
     const legendPoint = findPointAt(chartLine, legendTime)
     const hidden = hiddenKeys.includes(chartLine.key)
@@ -652,6 +672,7 @@ const TimeSeriesChart = ({ title, lines, from, to, yAxis, formatValue, hoveredTi
         </div>
         <div className="dc-legend">
           {showHoverTime && legendTime !== null && <span className="dc-hover-time">{formatHoverTime(legendTime)}</span>}
+          {legendMarkers.map(renderLegendMarker)}
           {lines.map(renderLegendEntry)}
           {hoverDetail !== undefined && <span className="dc-hover-time">{hoverDetail}</span>}
         </div>

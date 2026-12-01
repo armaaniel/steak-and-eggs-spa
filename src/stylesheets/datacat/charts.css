@@ -260,3 +260,7 @@
 .dc-legend button {
 	cursor:pointer;
 }
+
+.dc-legend-marker {
+	flex-shrink:0;
+}

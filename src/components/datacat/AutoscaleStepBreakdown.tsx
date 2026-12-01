@@ -16,8 +16,8 @@ interface Phase {
 const PHASES: Phase[] = [
   { key: 'schedule', label: 'Scheduling', description: 'from the scale-out decision until ECS created the new tasks', seconds: (step) => step.schedulingSeconds },
   { key: 'start', label: 'Task start', description: 'until the slowest new task was running: Fargate provisioning, the image pull and container start', seconds: (step) => step.startingSeconds },
-  { key: 'complete', label: 'Completing', description: 'until AWS marked the scale-out complete', seconds: (step) => step.completingSeconds },
-  { key: 'wait', label: 'Waiting on the trigger', description: 'until the alarm decided the next scale-out', seconds: (step) => step.waitingSeconds },
+  { key: 'complete', label: 'Boot + AWS confirming', description: 'until AWS marked the scale-out complete: Puma boots in about 5 s, and the rest is AWS confirming', seconds: (step) => step.completingSeconds },
+  { key: 'wait', label: 'Waiting on next decision', description: 'until the alarm decided the next scale-out', seconds: (step) => step.waitingSeconds },
 ]
 
 const TICK_SECONDS = 30
