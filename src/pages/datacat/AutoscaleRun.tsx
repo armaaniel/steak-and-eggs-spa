@@ -3,7 +3,6 @@ import { useState } from 'react'
 import AutoscaleComparison from '../../components/datacat/AutoscaleComparison'
 import AutoscaleRunCharts from '../../components/datacat/AutoscaleRunCharts'
 import AutoscaleRunTotals from '../../components/datacat/AutoscaleRunTotals'
-import AutoscaleStepBreakdown from '../../components/datacat/AutoscaleStepBreakdown'
 import LoadNav from '../../components/datacat/LoadNav'
 import useTransition from '../../hooks/useTransition.ts'
 import type { AutoscaleRunDetail, AutoscaleRunSummary } from '../../lib/types.ts'
@@ -111,7 +110,7 @@ const AutoscaleRun = () => {
 
     return (
       <div className={`chart-fade ${loading ? 'dimmed' : ''}`}>
-        <AutoscaleRunCharts run={shownRun} />
+        <AutoscaleRunCharts run={shownRun} longestGap={longestGap} />
       </div>
     )
   }
@@ -125,12 +124,6 @@ const AutoscaleRun = () => {
       <div className={`as-drawer ${statsOpen ? 'open' : ''}`} inert={!statsOpen}>
         <div className="as-drawer-inner">
           <AutoscaleRunTotals run={current} />
-
-          {shownRun && !error && (
-            <div className={`chart-fade ${loading ? 'dimmed' : ''}`}>
-              <AutoscaleStepBreakdown steps={shownRun.steps} longestGap={longestGap} />
-            </div>
-          )}
         </div>
       </div>
     )

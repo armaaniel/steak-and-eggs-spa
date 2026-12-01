@@ -3,12 +3,15 @@ import { curveStepAfter } from 'd3-shape'
 import TimeSeriesChart, { type ChartLine, type ChartMarker, type LegendMarker } from './TimeSeriesChart'
 import { findNearestPoint } from './timeSeries'
 import { Y_LABEL_GAP } from './bucketChart'
-import { RUN_STROKE_WIDTH, SERIES_ONE, SERIES_TWO, formatMs, formatPercent, formatWhole, toTime } from './runCharts'
+import AutoscaleStepBreakdown from './AutoscaleStepBreakdown'
+import { PRESSURE_DRAWER_HEIGHT, RUN_STROKE_WIDTH, SERIES_ONE, SERIES_TWO, formatMs, formatPercent, formatWhole, toTime } from './runCharts'
 import type { AutoscaleMinute, AutoscaleRunDetail } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
+import '../../stylesheets/datacat/ingester.css'
 
 interface Props {
   run: AutoscaleRunDetail
+  longestGap: number
 }
 
 const LEAD_MS = 60 * 1000
@@ -77,7 +80,7 @@ function describeMinute(run: AutoscaleRunDetail, minuteStart: number) {
   return replaced.length === 1 ? 'task replaced' : `${replaced.length} tasks replaced`
 }
 
-const AutoscaleRunCharts = ({ run }: Props) => {
+const AutoscaleRunCharts = ({ run, longestGap }: Props) => {
   const [hoveredTime, setHoveredTime] = useState<number | null>(null)
   const [pinnedTime, setPinnedTime] = useState<number | null>(null)
   const [pinnedRunId, setPinnedRunId] = useState(run.runId)
@@ -85,6 +88,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
   const [tasksYLabelWidth, setTasksYLabelWidth] = useState(0)
   const [latencyYLabelWidth, setLatencyYLabelWidth] = useState(0)
   const [cpuYLabelWidth, setCpuYLabelWidth] = useState(0)
+  const [showCpu, setShowCpu] = useState(false)
 
   if (run.runId !== pinnedRunId) {
     setPinnedRunId(run.runId)
@@ -187,7 +191,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         setHoveredTime={setHoveredTime}
         pinnedTime={pinnedTime}
         setPinnedTime={setPinnedTime}
-        showTimeLabels={false}
+        showTimeLabels
         showHoverTime={false}
         chartLeft={chartLeft}
         setYLabelWidth={setLatencyYLabelWidth}
@@ -197,26 +201,42 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         pinTooltip
       />
 
-      <TimeSeriesChart
-        title="CPU (%)"
-        lines={cpuLines}
-        from={from}
-        to={to}
-        yAxis="percent"
-        formatValue={formatPercent}
-        hoveredTime={hoveredTime}
-        setHoveredTime={setHoveredTime}
-        pinnedTime={pinnedTime}
-        setPinnedTime={setPinnedTime}
-        showTimeLabels
-        showHoverTime={false}
-        chartLeft={chartLeft}
-        setYLabelWidth={setCpuYLabelWidth}
-        strokeWidth={RUN_STROKE_WIDTH}
-        markers={killMarkers}
-        tooltip
-        pinTooltip
-      />
+
+      <div>
+        <button type="button" className="ing-panel-toggle" onClick={() => setShowCpu(!showCpu)} aria-expanded={showCpu}>
+          CPU (%)
+          <svg width="12" height="12" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" className={`stats-v ${showCpu ? 'open' : ''}`}>
+            <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        <div className={`ing-drawer ${showCpu ? 'open' : ''}`} style={{ maxHeight: showCpu ? PRESSURE_DRAWER_HEIGHT : 0 }} inert={!showCpu}>
+          <div className="lr-panels">
+            <TimeSeriesChart
+              title=""
+              lines={cpuLines}
+              from={from}
+              to={to}
+              yAxis="percent"
+              formatValue={formatPercent}
+              hoveredTime={hoveredTime}
+              setHoveredTime={setHoveredTime}
+              pinnedTime={pinnedTime}
+              setPinnedTime={setPinnedTime}
+              showTimeLabels
+              showHoverTime={false}
+              chartLeft={chartLeft}
+              setYLabelWidth={setCpuYLabelWidth}
+              strokeWidth={RUN_STROKE_WIDTH}
+              markers={killMarkers}
+              tooltip
+              pinTooltip
+            />
+          </div>
+        </div>
+      </div>
+
+      <AutoscaleStepBreakdown steps={run.steps} longestGap={longestGap} />
     </div>
   )
 }
