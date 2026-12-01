@@ -374,7 +374,6 @@ export interface AutoscaleRunDetail {
 	runId:string
 	startedAt:string
 	endedAt:string
-	saturatedAt:string | null
 	minutes:AutoscaleMinute[]
 	events:AutoscaleEvent[]
 	cpuPoints:AutoscaleCpuPoint[]

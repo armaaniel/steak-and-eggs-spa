@@ -152,10 +152,6 @@
 	margin-left:0;
 }
 
-.as-marker-glyph.saturated {
-	color:var(--dc-status-warn);
-}
-
 .as-marker-glyph.kill {
 	color:var(--dc-status-critical);
 	font-weight:700;

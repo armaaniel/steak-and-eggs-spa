@@ -4,7 +4,7 @@ import TimeSeriesChart, { type ChartLine, type ChartMarker } from './TimeSeriesC
 import { findNearestPoint } from './timeSeries'
 import { Y_LABEL_GAP } from './bucketChart'
 import { RUN_STROKE_WIDTH, SERIES_ONE, SERIES_TWO, formatMs, formatPercent, formatWhole, toTime } from './runCharts'
-import type { AutoscaleEvent, AutoscaleMinute, AutoscaleRunDetail } from '../../lib/types.ts'
+import type { AutoscaleMinute, AutoscaleRunDetail } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 
 interface Props {
@@ -53,44 +53,26 @@ function toCpuLines(run: AutoscaleRunDetail, minutes: AutoscaleMinute[], from: n
   return [{ key: 'cpu', label: 'hottest task, every minute', color: 'var(--dc-cpu)', points: minutes.map((minute) => ({ time: toTime(minute.at), value: minute.cpuMax })) }]
 }
 
-function toMarkers(run: AutoscaleRunDetail): ChartMarker[] {
-  const markers: ChartMarker[] = run.events.map((event) => {
-    if (event.kind === 'kill') {
-      return { key: `kill-${event.at}`, time: toTime(event.at), tone: 'kill' }
-    }
-
-    return { key: `scale-${event.at}`, time: toTime(event.at), tone: 'scale' }
-  })
-
-  if (run.saturatedAt) {
-    markers.push({ key: 'saturated', time: toTime(run.saturatedAt), tone: 'saturated' })
-  }
-
-  return markers
+function kills(run: AutoscaleRunDetail) {
+  return run.events.filter((event) => event.kind === 'kill')
 }
 
-function describeEvent(event: AutoscaleEvent) {
-  if (event.kind === 'kill') {
-    return 'task replaced'
-  }
+function toKillMarkers(run: AutoscaleRunDetail): ChartMarker[] {
+  return kills(run).map((event) => ({ key: `kill-${event.at}`, time: toTime(event.at), tone: 'kill' }))
+}
 
-  return `scaled to ${event.desired}`
+function toScaleMarkers(run: AutoscaleRunDetail): ChartMarker[] {
+  return run.events.filter((event) => event.kind === 'scale').map((event) => ({ key: `scale-${event.at}`, time: toTime(event.at), tone: 'scale' }))
 }
 
 function describeMinute(run: AutoscaleRunDetail, minuteStart: number) {
-  const descriptions = run.events
-    .filter((event) => toTime(event.at) >= minuteStart && toTime(event.at) < minuteStart + MINUTE_MS)
-    .map(describeEvent)
+  const replaced = kills(run).filter((event) => toTime(event.at) >= minuteStart && toTime(event.at) < minuteStart + MINUTE_MS)
 
-  if (run.saturatedAt) {
-    const saturatedTime = toTime(run.saturatedAt)
-
-    if (saturatedTime >= minuteStart && saturatedTime < minuteStart + MINUTE_MS) {
-      descriptions.unshift('saturated')
-    }
+  if (!replaced.length) {
+    return ''
   }
 
-  return descriptions.join(' · ')
+  return replaced.length === 1 ? 'task replaced' : `${replaced.length} tasks replaced`
 }
 
 const AutoscaleRunCharts = ({ run }: Props) => {
@@ -115,7 +97,9 @@ const AutoscaleRunCharts = ({ run }: Props) => {
   const taskLines = useMemo(() => toTaskLines(minutes), [minutes])
   const latencyLines = useMemo(() => toLatencyLines(minutes), [minutes])
   const cpuLines = useMemo(() => toCpuLines(run, minutes, from, to), [run, minutes, from, to])
-  const markers = useMemo(() => toMarkers(run), [run])
+  const killMarkers = useMemo(() => toKillMarkers(run), [run])
+  const scaleMarkers = useMemo(() => toScaleMarkers(run), [run])
+  const decisionMarkers = useMemo(() => [...scaleMarkers, ...killMarkers], [scaleMarkers, killMarkers])
   const minuteMarks = useMemo(() => minutes.map((minute) => ({ time: toTime(minute.at) })), [minutes])
 
   if (!minutes.length) {
@@ -136,14 +120,22 @@ const AutoscaleRunCharts = ({ run }: Props) => {
 
   return (
     <div className="lr-panels">
-      <div className="as-marker-key">
-        <span className="as-marker-glyph saturated">┆</span>
-        <span>saturated</span>
-        <span className="as-marker-glyph scale">┆</span>
-        <span>scaling decision</span>
-        <span className="as-marker-glyph kill">│</span>
-        <span>task replaced</span>
-      </div>
+      {decisionMarkers.length > 0 && (
+        <div className="as-marker-key">
+          {scaleMarkers.length > 0 && (
+            <>
+              <span className="as-marker-glyph scale">┆</span>
+              <span>scaling decision</span>
+            </>
+          )}
+          {killMarkers.length > 0 && (
+            <>
+              <span className="as-marker-glyph kill">│</span>
+              <span>task replaced</span>
+            </>
+          )}
+        </div>
+      )}
 
       <TimeSeriesChart
         title="Requests (req/s)"
@@ -162,7 +154,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         chartLeft={chartLeft}
         setYLabelWidth={setRequestsYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
-        markers={markers}
+        markers={killMarkers}
         expandable
         tooltip
         pinTooltip
@@ -185,7 +177,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         chartLeft={chartLeft}
         setYLabelWidth={setTasksYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
-        markers={markers}
+        markers={decisionMarkers}
         integerTicks
         tooltip
         pinTooltip
@@ -207,7 +199,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         chartLeft={chartLeft}
         setYLabelWidth={setLatencyYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
-        markers={markers}
+        markers={decisionMarkers}
         expandable
         tooltip
         pinTooltip
@@ -229,7 +221,7 @@ const AutoscaleRunCharts = ({ run }: Props) => {
         chartLeft={chartLeft}
         setYLabelWidth={setCpuYLabelWidth}
         strokeWidth={RUN_STROKE_WIDTH}
-        markers={markers}
+        markers={killMarkers}
         tooltip
         pinTooltip
       />

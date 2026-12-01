@@ -39,7 +39,6 @@ const GET_AUTOSCALE_RUN = gql`
       runId
       startedAt
       endedAt
-      saturatedAt
       minutes {
         at
         offered
