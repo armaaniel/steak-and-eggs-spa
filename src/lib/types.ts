@@ -361,6 +361,15 @@ export interface AutoscaleCpuPoint {
 	max:number | null
 }
 
+export interface AutoscaleStep {
+	tasks:number
+	at:string
+	schedulingSeconds:number | null
+	startingSeconds:number | null
+	completingSeconds:number | null
+	waitingSeconds:number | null
+}
+
 export interface AutoscaleRunDetail {
 	runId:string
 	startedAt:string
@@ -369,6 +378,7 @@ export interface AutoscaleRunDetail {
 	minutes:AutoscaleMinute[]
 	events:AutoscaleEvent[]
 	cpuPoints:AutoscaleCpuPoint[]
+	steps:AutoscaleStep[]
 }
 
 export interface IngesterLagPoint {

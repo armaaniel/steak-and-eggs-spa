@@ -3,6 +3,7 @@ import { useState } from 'react'
 import AutoscaleComparison from '../../components/datacat/AutoscaleComparison'
 import AutoscaleRunCharts from '../../components/datacat/AutoscaleRunCharts'
 import AutoscaleRunTotals from '../../components/datacat/AutoscaleRunTotals'
+import AutoscaleStepBreakdown from '../../components/datacat/AutoscaleStepBreakdown'
 import LoadNav from '../../components/datacat/LoadNav'
 import useTransition from '../../hooks/useTransition.ts'
 import type { AutoscaleRunDetail, AutoscaleRunSummary } from '../../lib/types.ts'
@@ -60,6 +61,14 @@ const GET_AUTOSCALE_RUN = gql`
         at
         max
       }
+      steps {
+        tasks
+        at
+        schedulingSeconds
+        startingSeconds
+        completingSeconds
+        waitingSeconds
+      }
     }
   }
 `
@@ -89,6 +98,7 @@ const AutoscaleRun = () => {
   const [openedFromCache] = useState(data !== undefined)
   const isLoaded = useTransition(loading, data || error) || openedFromCache
   const shownRun = (data ?? previousData)?.autoscaleRun
+  const longestGap = Math.max(0, ...runs.flatMap((run) => run.stepGaps))
 
   function renderCharts() {
     if (error) {
@@ -101,6 +111,7 @@ const AutoscaleRun = () => {
 
     return (
       <div className={`chart-fade ${loading ? 'dimmed' : ''}`}>
+        <AutoscaleStepBreakdown steps={shownRun.steps} longestGap={longestGap} />
         <AutoscaleRunCharts run={shownRun} />
       </div>
     )
