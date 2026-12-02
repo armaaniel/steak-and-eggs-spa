@@ -33,10 +33,18 @@ function formatMoney(value: string | null) {
 
 function describeSeen(side: ConcurrencyBurst['side'], order: ConcurrencyOrder) {
   if (side === 'buy') {
-    return `saw ${formatMoney(order.balanceSeen)}`
+    return formatMoney(order.balanceSeen)
   }
 
-  return `saw ${order.sharesSeen ?? '-'} ${order.sharesSeen === 1 ? 'share' : 'shares'}`
+  return `${order.sharesSeen ?? '-'} ${order.sharesSeen === 1 ? 'share' : 'shares'}`
+}
+
+function describeRanOut(side: ConcurrencyBurst['side'], order: ConcurrencyOrder) {
+  if (side === 'buy') {
+    return `balance hits ${formatMoney(order.balanceSeen)}`
+  }
+
+  return `shares hit ${order.sharesSeen ?? '-'}`
 }
 
 // one row per order on the server's clock, in the order each got the account's row lock
@@ -46,13 +54,16 @@ const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
   const scaleMs = Math.ceil(longest / step) * step
   const ticks = Array.from({ length: scaleMs / step + 1 }, (_, index) => index * step)
 
-  function renderOrder(order: ConcurrencyOrder) {
+  // the first order turned away right after one that filled is where the money ran out
+  const ranOutIndex = burst.orders.findIndex((order, index) => index > 0 && order.status !== 201 && burst.orders[index - 1].status === 201)
+
+  function renderOrder(order: ConcurrencyOrder, index: number) {
     const filled = order.status === 201
     const hold = filled ? 'filled' : 'rejected'
 
     const selected = order.traceId !== null && order.traceId === selectedTraceId
 
-    return (
+    const row = (
       <button
         key={order.requestId}
         type="button"
@@ -63,6 +74,7 @@ const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
         aria-label={`Order ${order.position}, ${filled ? 'filled' : 'rejected'}, open its trace`}
       >
         <span className="cc-queue-index">{order.position}</span>
+        <span className="cc-queue-seen">{describeSeen(burst.side, order)}</span>
         <span className="cc-queue-track">
           <span className="cc-seg offset" style={{ width: percent(order.startedMs ?? 0, scaleMs) }} />
           <span className="cc-seg before" style={{ width: percent(order.lockRequestedMs ?? 0, scaleMs) }} title={`before the lock · ${order.lockRequestedMs} ms`} />
@@ -70,9 +82,17 @@ const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
           <span className={`cc-seg hold ${hold}`} style={{ width: percent(order.lockHoldMs ?? 0, scaleMs) }} title={`holding the lock · ${order.lockHoldMs} ms`} />
         </span>
         <span className={`cc-queue-status ${hold}`}>{filled ? 'filled' : 'rejected'}</span>
-        <span className="cc-queue-seen">{describeSeen(burst.side, order)}</span>
       </button>
     )
+
+    if (index !== ranOutIndex) {
+      return row
+    }
+
+    return [
+      <div key="ran-out" className="cc-queue-divider">{describeRanOut(burst.side, order)}</div>,
+      row,
+    ]
   }
 
   return (
@@ -88,12 +108,12 @@ const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
 
       <div className="cc-queue-row" aria-hidden="true">
         <span />
+        <span />
         <span className="cc-queue-ticks">
           {ticks.map((tick) => (
             <span key={tick} style={{ left: percent(tick, scaleMs) }}>{tick.toLocaleString()} ms</span>
           ))}
         </span>
-        <span />
         <span />
       </div>
     </div>

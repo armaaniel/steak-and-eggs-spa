@@ -81,7 +81,6 @@ const SIDE_OPTIONS = [
 ]
 
 const PROTECTIONS = [
-  { name: 'Lock, then check', value: 'Each order locks the account row before it reads the balance, inside one transaction. The next order waits for it to commit, then sees the balance it left.' },
   { name: 'Lock order', value: 'Every order locks the account, then the position, always in that order, so two orders can never each hold one lock and wait on the other.' },
   { name: 'Constraints', value: 'Eight Postgres check constraints back the money rules: balance ≥ 0, shares > 0, quantity > 0 and the rest. A bug would fail the write instead of saving a bad number.' },
   { name: 'Exact math', value: 'Money is BigDecimal end to end, so 10 × $355.10 is exactly $3,551.00.' },
@@ -95,12 +94,10 @@ function formatMoney(value: string | null) {
   return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-function describeBurst(burst: ConcurrencyBurst) {
-  if (burst.side === 'buy') {
-    return `Buy 1 share, ${burst.sent} times`
-  }
+function describeResult(run: ConcurrencyRunData, buys: ConcurrencyBurst) {
+  const exactly = buys.filled === run.shares ? 'Exactly ' : ''
 
-  return `Sell 1 share, ${burst.sent} times`
+  return `${buys.sent} buys sent within ${buys.sentWithinMs ?? '-'} ms to an account that could afford ${run.shares} shares. ${exactly}${buys.filled} filled and ${buys.rejected} were turned away.`
 }
 
 const ConcurrencyRun = () => {
@@ -133,13 +130,12 @@ const ConcurrencyRun = () => {
   function renderBurstRow(burst: ConcurrencyBurst) {
     return (
       <div key={burst.side} className="cc-row">
-        <span>{describeBurst(burst)}</span>
-        <span className="num">{burst.sent}</span>
+        <span>{burst.side === 'buy' ? 'Buys' : 'Sells'}</span>
         <span className="num">{burst.filled}</span>
         <span className="num">{burst.rejected}</span>
         <span className={`num ${burst.errors > 0 ? 'warn' : ''}`}>{burst.errors}</span>
         <span className="num">{formatMoney(burst.balance)}</span>
-        <span className={`num ${burst.ledgerMatches ? '' : 'warn'}`}>{formatMoney(burst.ledgerBalance)} {burst.ledgerMatches ? '✓' : '✗'}</span>
+        <span className={`num ${burst.ledgerMatches ? '' : 'warn'}`}>{burst.ledgerMatches ? '✓ matches' : `✗ says ${formatMoney(burst.ledgerBalance)}`}</span>
         <span className="num">{burst.sharesAfter ?? '-'}</span>
       </div>
     )
@@ -181,22 +177,20 @@ const ConcurrencyRun = () => {
     }
 
     const burst = run.bursts.find((candidate) => candidate.side === side)
+    const buys = run.bursts.find((candidate) => candidate.side === 'buy')
 
     return (
       <>
-        <p className="cc-lede">
-          {run.bursts[0]?.sent ?? 0} orders at once against one account funded for exactly {run.shares} shares of {run.symbol} at {formatMoney(run.price)}.
-        </p>
+        {buys && <p className="cc-lede">{describeResult(run, buys)}</p>}
 
         <div className="cc-table">
           <div className="cc-row cc-head">
             <span>Burst</span>
-            <span className="num">Orders</span>
             <span className="num">Filled</span>
             <span className="num">Rejected</span>
             <span className="num">Errors</span>
             <span className="num">Balance after</span>
-            <span className="num">Ledger says</span>
+            <span className="num">Ledger</span>
             <span className="num">Shares after</span>
           </div>
           {run.bursts.map(renderBurstRow)}
@@ -204,7 +198,7 @@ const ConcurrencyRun = () => {
 
         <div className="cc-section">
           <div className="cc-section-header">
-            <p className="lr-panel-label">Lock queue · every order on the server's clock, in the order it got the account's lock. Click one to open its trace</p>
+            <p className="cc-section-note">Each order locks the account before reading its {side === 'buy' ? 'balance' : 'shares'}, so each saw what the one before it left. Click one for its trace.</p>
             <SegmentedToggle label="Burst" value={side} onChange={setSide} options={SIDE_OPTIONS} loaded />
           </div>
           {burst && <ConcurrencyLockQueue burst={burst} selectedTraceId={selectedTraceId} onOpen={openOrder} />}
