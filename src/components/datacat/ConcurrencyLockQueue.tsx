@@ -77,9 +77,9 @@ const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
         <span className="cc-queue-seen">{describeSeen(burst.side, order)}</span>
         <span className="cc-queue-track">
           <span className="cc-seg offset" style={{ width: percent(order.startedMs ?? 0, scaleMs) }} />
-          <span className="cc-seg before" style={{ width: percent(order.lockRequestedMs ?? 0, scaleMs) }} title={`before the lock · ${order.lockRequestedMs} ms`} />
+          <span className="cc-seg before" style={{ width: percent(order.lockRequestedMs ?? 0, scaleMs) }} title={`before locking · ${order.lockRequestedMs} ms`} />
           <span className="cc-seg wait" style={{ width: percent(order.lockWaitMs ?? 0, scaleMs) }} title={`waiting for the lock · ${order.lockWaitMs} ms`} />
-          <span className={`cc-seg hold ${hold}`} style={{ width: percent(order.lockHoldMs ?? 0, scaleMs) }} title={`holding the lock · ${order.lockHoldMs} ms`} />
+          <span className={`cc-seg hold ${hold}`} style={{ width: percent(order.lockHoldMs ?? 0, scaleMs) }} title={`locked · ${order.lockHoldMs} ms`} />
         </span>
         <span className={`cc-queue-status ${hold}`}>{filled ? 'filled' : 'rejected'}</span>
       </button>
@@ -98,10 +98,10 @@ const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
   return (
     <div className="cc-queue">
       <div className="cc-queue-key">
-        <span><span className="cc-swatch before" />before the lock</span>
-        <span><span className="cc-swatch wait" />waiting for the account's lock</span>
-        <span><span className="cc-swatch filled" />holding it, filled</span>
-        <span><span className="cc-swatch rejected" />holding it, rejected</span>
+        <span><span className="cc-swatch before" />before locking</span>
+        <span><span className="cc-swatch wait" />waiting for the lock</span>
+        <span><span className="cc-swatch filled" />locked, filled</span>
+        <span><span className="cc-swatch rejected" />locked, rejected</span>
       </div>
 
       {burst.orders.map(renderOrder)}
