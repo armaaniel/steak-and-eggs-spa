@@ -3,6 +3,7 @@ import Navbar from '../components/Navbar'
 import PublicNav from '../components/PublicNav'
 import { useAuth } from '../lib/auth'
 import useTryDemo from '../hooks/useTryDemo'
+import useScrollToTop from '../hooks/useScrollToTop'
 import '../stylesheets/public.css'
 import '../stylesheets/authenticated.css'
 
@@ -21,6 +22,7 @@ export const useDemo = () => useOutletContext<DemoContext>()
 function Public({ showSearch = true }: Props) {
   const { token } = useAuth()
   const demo = useTryDemo()
+  useScrollToTop()
 
   return (
     <>
