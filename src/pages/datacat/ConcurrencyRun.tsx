@@ -92,10 +92,14 @@ function formatMoney(value: string | null) {
   return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-function describeResult(run: ConcurrencyRunData, buys: ConcurrencyBurst) {
-  const exactly = buys.filled === run.shares ? 'Exactly ' : ''
+// the buys are capped by the account's money, and the sells by the shares the buys left in it
+function describeResult(run: ConcurrencyRunData, burst: ConcurrencyBurst) {
+  const held = run.bursts.find((candidate) => candidate.side === 'buy')?.sharesAfter ?? run.shares
+  const cap = burst.side === 'buy' ? run.shares : held
+  const account = burst.side === 'buy' ? `an account that could afford ${cap} shares` : `an account holding ${cap} shares`
+  const exactly = burst.filled === cap ? 'Exactly ' : ''
 
-  return `${buys.sent} buys sent within ${buys.sentWithinMs ?? '-'} ms to an account that could afford ${run.shares} shares. ${exactly}${buys.filled} filled and ${buys.rejected} were turned away.`
+  return `${burst.sent} ${burst.side === 'buy' ? 'buys' : 'sells'} sent within ${burst.sentWithinMs ?? '-'} ms to ${account}. ${exactly}${burst.filled} filled and ${burst.rejected} were turned away.`
 }
 
 const ConcurrencyRun = () => {
@@ -125,15 +129,25 @@ const ConcurrencyRun = () => {
   const runs = data?.concurrencyRuns || []
   const run = runs[runs.length - 1]
 
+  // the buys start from the deposit, and the sells start where the buys left the balance
+  function balanceBefore(burst: ConcurrencyBurst) {
+    if (burst.side === 'buy') {
+      return run.deposit
+    }
+
+    return run.bursts.find((candidate) => candidate.side === 'buy')?.balance ?? null
+  }
+
   function renderBurstRow(burst: ConcurrencyBurst) {
     return (
       <div key={burst.side} className="cc-row">
-        <span>{burst.side === 'buy' ? 'Buys' : 'Sells'}</span>
+        <span className="num">{formatMoney(balanceBefore(burst))}</span>
+        <span className="num">{formatMoney(run.price)}</span>
         <span className="num">{burst.filled}</span>
         <span className="num">{burst.rejected}</span>
-        <span className={`num ${burst.errors > 0 ? 'warn' : ''}`}>{burst.errors}</span>
         <span className="num">{formatMoney(burst.balance)}</span>
         <span className="num">{burst.sharesAfter ?? '-'}</span>
+        <span className={`num ${burst.errors > 0 ? 'warn' : ''}`}>{burst.errors}</span>
       </div>
     )
   }
@@ -174,31 +188,28 @@ const ConcurrencyRun = () => {
     }
 
     const burst = run.bursts.find((candidate) => candidate.side === side)
-    const buys = run.bursts.find((candidate) => candidate.side === 'buy')
 
     return (
       <>
-        {buys && <p className="cc-lede">{describeResult(run, buys)}</p>}
+        <div className="cc-section-header">
+          {burst && <p className="cc-lede">{describeResult(run, burst)}</p>}
+          <SegmentedToggle label="Burst" value={side} onChange={setSide} options={SIDE_OPTIONS} loaded />
+        </div>
 
         <div className="cc-table">
           <div className="cc-row cc-head">
-            <span>Burst</span>
+            <span className="num">Starting balance</span>
+            <span className="num">Share price</span>
             <span className="num">Filled</span>
             <span className="num">Rejected</span>
-            <span className="num">Errors</span>
             <span className="num">Balance after</span>
             <span className="num">Shares after</span>
+            <span className="num">Errors</span>
           </div>
-          {run.bursts.map(renderBurstRow)}
+          {burst && renderBurstRow(burst)}
         </div>
 
-        <div className="cc-section">
-          <div className="cc-section-header">
-            <p className="cc-section-note">Each order locks the account before reading its {side === 'buy' ? 'balance' : 'shares'}, so each saw what the one before it left. Click one for its trace.</p>
-            <SegmentedToggle label="Burst" value={side} onChange={setSide} options={SIDE_OPTIONS} loaded />
-          </div>
-          {burst && <ConcurrencyLockQueue burst={burst} selectedTraceId={selectedTraceId} onOpen={openOrder} />}
-        </div>
+        {burst && <ConcurrencyLockQueue burst={burst} selectedTraceId={selectedTraceId} onOpen={openOrder} />}
 
         <AutoscaleSection title="How it's protected">
           <dl className="as-config">
