@@ -1,5 +1,3 @@
-// what each autoscale run was configured with, from main.tf at the time, oldest run first.
-// a setting worded the same as the run before counts as unchanged
 export interface AutoscaleSetting {
   name: string
   value: string

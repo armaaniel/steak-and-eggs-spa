@@ -48,7 +48,6 @@ function Overview() {
   const [pin, setPin] = useState<Pin | null>(null)
   const [selectionRange, setSelectionRange] = useState(range)
 
-  // a selection and its pin belong to the range they were made in, so switching ranges drops both instead of restoring them on the way back
   if (range !== selectionRange) {
     setSelectionRange(range)
     setSelectedBucket(null)

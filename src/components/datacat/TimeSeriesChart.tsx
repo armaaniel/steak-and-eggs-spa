@@ -77,7 +77,6 @@ interface Props {
 const NO_MARKERS: ChartMarker[] = []
 const NO_LEGEND_MARKERS: LegendMarker[] = []
 const LEGEND_MARKER_HEIGHT = 12
-// the 3px dash pattern leaves a gap at one end, so insetting both ends centers the dashes
 const LEGEND_MARKER_INSET = 1.5
 const MARGIN_TOP = 8
 const MARGIN_BOTTOM = 6

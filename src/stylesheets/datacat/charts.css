@@ -114,7 +114,6 @@
 	pointer-events:none;
 }
 
-/* dark in both themes, so it reads as a tooltip over the chart */
 .dc-tooltip {
 	position:absolute;
 	display:flex;

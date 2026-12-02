@@ -32,12 +32,10 @@ function inWindow(at: string, from: number, to: number) {
   return time >= from && time <= to
 }
 
-// rates, percentiles and maximums describe their whole minute, so they sit mid-minute next to the exact-time markers
 function midMinute(minute: AutoscaleMinute) {
   return toTime(minute.at) + HALF_MINUTE_MS
 }
 
-// the load balancer counts healthy tasks once a minute, at its end
 function endOfMinute(minute: AutoscaleMinute) {
   return toTime(minute.at) + MINUTE_MS
 }
@@ -214,7 +212,6 @@ const AutoscaleRunCharts = ({ run, longestGap }: Props) => {
         tooltip
         pinTooltip
       />
-
 
       <div>
         <button type="button" className="ing-panel-toggle" onClick={() => setShowCpu(!showCpu)} aria-expanded={showCpu}>
