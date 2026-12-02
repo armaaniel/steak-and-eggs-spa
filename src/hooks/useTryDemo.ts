@@ -9,6 +9,7 @@ export default function useTryDemo() {
 	const [error, setError] = useState<string | null>(null)
 
 	async function tryDemo(destination = '/home') {
+		const startPath = window.location.pathname
 		setIsSubmitting(true)
 		setError(null)
 		try {
@@ -21,7 +22,9 @@ export default function useTryDemo() {
 				localStorage.setItem('authToken', data.token)
 				localStorage.setItem('username', data.username)
 				setToken(data.token)
-				navigate(destination)
+				if (window.location.pathname === startPath) {
+					navigate(destination)
+				}
 			} else {
 				const errorData = await response.json()
 				setError(errorData.error)
