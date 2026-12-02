@@ -96,10 +96,9 @@ function formatMoney(value: string | null) {
 function describeResult(run: ConcurrencyRunData, burst: ConcurrencyBurst) {
   const held = run.bursts.find((candidate) => candidate.side === 'buy')?.sharesAfter ?? run.shares
   const cap = burst.side === 'buy' ? run.shares : held
-  const account = burst.side === 'buy' ? `an account that could afford ${cap} shares` : `an account holding ${cap} shares`
   const exactly = burst.filled === cap ? 'Exactly ' : ''
 
-  return `${burst.sent} ${burst.side === 'buy' ? 'buys' : 'sells'} sent within ${burst.sentWithinMs ?? '-'} ms to ${account}. ${exactly}${burst.filled} filled and ${burst.rejected} were turned away.`
+  return `${burst.sent} ${burst.side === 'buy' ? 'buys' : 'sells'} sent within ${burst.sentWithinMs ?? '-'}ms. ${exactly}${burst.filled} filled and ${burst.rejected} rejected.`
 }
 
 const ConcurrencyRun = () => {
@@ -192,7 +191,7 @@ const ConcurrencyRun = () => {
     return (
       <>
         <div className="cc-section-header">
-          {burst && <p className="cc-lede">{describeResult(run, burst)}</p>}
+          {burst && <p className="lr-panel-label">{describeResult(run, burst)}</p>}
           <SegmentedToggle label="Burst" value={side} onChange={setSide} options={SIDE_OPTIONS} loaded />
         </div>
 

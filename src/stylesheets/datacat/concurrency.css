@@ -3,11 +3,6 @@
 	font-size:13px;
 }
 
-.cc-lede {
-	color:var(--dc-text);
-	font-size:14px;
-}
-
 .cc-table {
 	display:flex;
 	flex-direction:column;
