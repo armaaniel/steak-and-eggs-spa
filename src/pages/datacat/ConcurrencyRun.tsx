@@ -129,19 +129,19 @@ const ConcurrencyRun = () => {
   const runs = data?.concurrencyRuns || []
   const run = runs[runs.length - 1]
 
-  // the buys start from the deposit, and the sells start where the buys left the balance
-  function balanceBefore(burst: ConcurrencyBurst) {
+  // what runs out first: the deposit for the buys, and the shares the buys left for the sells
+  function describeStart(burst: ConcurrencyBurst) {
     if (burst.side === 'buy') {
-      return run.deposit
+      return formatMoney(run.deposit)
     }
 
-    return run.bursts.find((candidate) => candidate.side === 'buy')?.balance ?? null
+    return run.bursts.find((candidate) => candidate.side === 'buy')?.sharesAfter ?? '-'
   }
 
   function renderBurstRow(burst: ConcurrencyBurst) {
     return (
       <div key={burst.side} className="cc-row">
-        <span className="num">{formatMoney(balanceBefore(burst))}</span>
+        <span className="num">{describeStart(burst)}</span>
         <span className="num">{formatMoney(run.price)}</span>
         <span className="num">{burst.filled}</span>
         <span className="num">{burst.rejected}</span>
@@ -194,7 +194,7 @@ const ConcurrencyRun = () => {
 
         <div className="cc-table">
           <div className="cc-row cc-head">
-            <span className="num">Starting balance</span>
+            <span className="num">{side === 'buy' ? 'Starting balance' : 'Starting shares'}</span>
             <span className="num">Share price</span>
             <span className="num">Filled</span>
             <span className="num">Rejected</span>
