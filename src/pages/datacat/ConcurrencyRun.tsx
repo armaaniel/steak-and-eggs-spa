@@ -5,6 +5,7 @@ import AutoscaleSection from '../../components/datacat/AutoscaleSection'
 import ConcurrencyLockQueue from '../../components/datacat/ConcurrencyLockQueue'
 import LoadNav from '../../components/datacat/LoadNav'
 import SegmentedToggle from '../../components/datacat/SegmentedToggle'
+import { formatHoverTime } from '../../components/datacat/timeSeries'
 import useTransition from '../../hooks/useTransition.ts'
 import type { ConcurrencyBurst, ConcurrencyOrder, ConcurrencyRun as ConcurrencyRunData, OutletContextType, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
@@ -158,20 +159,16 @@ const ConcurrencyRun = () => {
     return (
       <div className={`lr-stats ${statsOpen ? 'open' : ''}`}>
         <div className="lr-stat">
-          <p className="lr-stat-label">Price</p>
-          <p className="lr-stat-value">{formatMoney(run.price)}</p>
+          <p className="lr-stat-label">Stock</p>
+          <p className="lr-stat-value">{run.symbol}</p>
         </div>
         <div className="lr-stat">
-          <p className="lr-stat-label">Deposit</p>
-          <p className="lr-stat-value">{formatMoney(run.deposit)}</p>
-        </div>
-        <div className="lr-stat">
-          <p className="lr-stat-label">Sent within</p>
-          <p className="lr-stat-value">{shown?.sentWithinMs ?? '-'} ms</p>
+          <p className="lr-stat-label">Ran</p>
+          <p className="lr-stat-value">{formatHoverTime(Date.parse(run.startedAt))}</p>
         </div>
         <div className="lr-stat">
           <p className="lr-stat-label">All answered within</p>
-          <p className="lr-stat-value">{shown?.settledMs ?? '-'} ms</p>
+          <p className="lr-stat-value">{shown?.settledMs ?? '-'}ms</p>
         </div>
       </div>
     )
