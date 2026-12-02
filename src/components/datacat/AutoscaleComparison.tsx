@@ -152,7 +152,7 @@ const AutoscaleComparison = ({ runs, selectedRunId, onSelect }: Props) => {
         <span className="as-heading as-number">Between decisions</span>
         <span className="as-heading as-number">{peakHeading(runs)}</span>
         <span className="as-heading as-number">Served</span>
-        <span className="as-heading as-number">Kills</span>
+        <span className="as-heading as-number">Tasks killed</span>
         <span className="as-heading as-number">Failed</span>
         <span className="as-heading" />
       </div>
