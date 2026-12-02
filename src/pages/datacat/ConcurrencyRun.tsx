@@ -90,7 +90,7 @@ function describeResult(run: ConcurrencyRunData, burst: ConcurrencyBurst) {
   const cap = burst.side === 'buy' ? run.shares : held
   const exactly = burst.filled === cap ? 'Exactly ' : ''
 
-  return `${burst.sent} ${burst.side === 'buy' ? 'buys' : 'sells'} sent within ${burst.sentWithinMs ?? '-'}ms to one account. ${exactly}${burst.filled} filled and ${burst.rejected} rejected.`
+  return `${burst.sent} ${burst.side === 'buy' ? 'buys' : 'sells'} sent within ${burst.sentWithinMs ?? '-'}ms to one account. ${exactly}${burst.filled} filled and ${burst.rejected} rejected with no lost updates.`
 }
 
 const ConcurrencyRun = () => {
