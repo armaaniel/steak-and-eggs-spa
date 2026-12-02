@@ -1,0 +1,141 @@
+.cc-page {
+	font-family: var(--font-ui);
+	font-size:13px;
+}
+
+.cc-lede {
+	color:var(--dc-text);
+	font-size:14px;
+}
+
+.cc-table {
+	display:flex;
+	flex-direction:column;
+	overflow-x:auto;
+}
+
+.cc-row {
+	display:grid;
+	grid-template-columns:minmax(10rem, 1.6fr) repeat(7, minmax(4.5rem, 1fr));
+	align-items:center;
+	column-gap:1rem;
+	padding:0.6rem 0;
+	border-bottom:1px solid var(--dc-border);
+	color:var(--dc-text);
+}
+
+.cc-head {
+	color:var(--dc-text-muted);
+}
+
+.cc-row .num {
+	text-align:right;
+	white-space:nowrap;
+	font-variant-numeric:tabular-nums;
+}
+
+.cc-row .warn {
+	color:var(--dc-status-warn);
+}
+
+.cc-section {
+	display:flex;
+	flex-direction:column;
+	row-gap:0.5rem;
+}
+
+.cc-section-header {
+	display:flex;
+	align-items:center;
+	justify-content:space-between;
+	column-gap:1rem;
+}
+
+.cc-queue {
+	display:flex;
+	flex-direction:column;
+	row-gap:3px;
+	font-size:11px;
+	color:var(--dc-text-muted);
+}
+
+.cc-queue-key {
+	display:flex;
+	flex-wrap:wrap;
+	column-gap:1rem;
+	row-gap:0.25rem;
+	margin-bottom:0.4rem;
+	font-size:12px;
+}
+
+.cc-queue-key > span {
+	display:inline-flex;
+	align-items:center;
+	column-gap:0.4rem;
+}
+
+.cc-queue-row {
+	display:grid;
+	grid-template-columns:2rem minmax(0, 1fr) 3.5rem 7rem;
+	align-items:center;
+	column-gap:0.5rem;
+}
+
+.cc-queue-index,
+.cc-queue-seen {
+	text-align:right;
+	white-space:nowrap;
+	font-variant-numeric:tabular-nums;
+}
+
+.cc-queue-track {
+	display:flex;
+	height:8px;
+}
+
+.cc-queue-status.filled {
+	color:var(--dc-text);
+}
+
+.cc-seg {
+	height:100%;
+	flex-shrink:0;
+}
+
+.cc-swatch {
+	display:inline-block;
+	width:10px;
+	height:10px;
+	border-radius:2px;
+}
+
+.cc-seg.before,
+.cc-swatch.before {
+	background-color:var(--dc-border-strong);
+}
+
+.cc-seg.wait,
+.cc-swatch.wait {
+	background-color:var(--dc-span-http);
+}
+
+.cc-seg.hold.filled,
+.cc-swatch.filled {
+	background-color:var(--dc-series-1);
+}
+
+.cc-seg.hold.rejected,
+.cc-swatch.rejected {
+	background-color:var(--dc-text-disabled);
+}
+
+.cc-queue-ticks {
+	position:relative;
+	height:1rem;
+}
+
+.cc-queue-ticks span {
+	position:absolute;
+	transform:translateX(-50%);
+	white-space:nowrap;
+}

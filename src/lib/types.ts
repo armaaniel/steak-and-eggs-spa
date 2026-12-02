@@ -361,6 +361,47 @@ export interface AutoscaleCpuPoint {
 	max:number | null
 }
 
+export interface ConcurrencyOrder {
+	position:number
+	requestId:string
+	traceId:string | null
+	status:number
+	startedMs:number | null
+	lockRequestedMs:number | null
+	lockWaitMs:number | null
+	lockHoldMs:number | null
+	serverMs:number | null
+	balanceSeen:string | null
+	sharesSeen:number | null
+}
+
+export interface ConcurrencyBurst {
+	side:'buy' | 'sell'
+	sent:number
+	filled:number
+	rejected:number
+	errors:number
+	balance:string | null
+	ledgerBalance:string | null
+	ledgerMatches:boolean
+	sharesAfter:number | null
+	sentWithinMs:number | null
+	settledMs:number | null
+	orders:ConcurrencyOrder[]
+}
+
+export interface ConcurrencyRun {
+	runId:string
+	symbol:string
+	shares:number
+	price:string
+	priceAfter:string
+	deposit:string
+	startedAt:string
+	endedAt:string
+	bursts:ConcurrencyBurst[]
+}
+
 export interface AutoscaleStep {
 	tasks:number
 	at:string

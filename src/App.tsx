@@ -16,6 +16,7 @@ import Ingester from './pages/datacat/Ingester'
 import LoadRun from './pages/datacat/LoadRun'
 import CableRun from './pages/datacat/CableRun'
 import AutoscaleRun from './pages/datacat/AutoscaleRun'
+import ConcurrencyRun from './pages/datacat/ConcurrencyRun'
 import DCList from './layouts/datacat/DCList'
 import NotFound from './pages/NotFound'
 
@@ -55,6 +56,7 @@ function App() {
             <Route path="/datacat/load/http" element={<LoadRun />} />
             <Route path="/datacat/load/ws" element={<CableRun />} />
             <Route path="/datacat/load/autoscale" element={<AutoscaleRun />} />
+            <Route path="/datacat/load/concurrency" element={<ConcurrencyRun />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
