@@ -1,7 +1,6 @@
 import { gql, useApolloClient, useQuery } from '@apollo/client'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import AutoscaleSection from '../../components/datacat/AutoscaleSection'
 import ConcurrencyLockQueue from '../../components/datacat/ConcurrencyLockQueue'
 import LoadNav from '../../components/datacat/LoadNav'
 import SegmentedToggle from '../../components/datacat/SegmentedToggle'
@@ -9,7 +8,6 @@ import { formatHoverTime } from '../../components/datacat/timeSeries'
 import useTransition from '../../hooks/useTransition.ts'
 import type { ConcurrencyBurst, ConcurrencyOrder, ConcurrencyRun as ConcurrencyRunData, OutletContextType, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
-import '../../stylesheets/datacat/autoscale.css'
 import '../../stylesheets/datacat/concurrency.css'
 
 const GET_CONCURRENCY_RUNS = gql`
@@ -78,14 +76,6 @@ const SIDE_OPTIONS = [
   { value: 'buy' as Side, label: 'Buys' },
   { value: 'sell' as Side, label: 'Sells' },
 ]
-
-function describeProtections(run: ConcurrencyRunData) {
-  return [
-    { name: 'Lock order', value: 'Every order locks the account, then the position, always in that order, so two orders can never each hold one lock and wait on the other.' },
-    { name: 'Constraints', value: 'Eight Postgres check constraints back the money rules: balance ≥ 0, shares > 0, quantity > 0 and the rest. A bug would fail the write instead of saving a bad number.' },
-    { name: 'Exact math', value: `Money is BigDecimal end to end, so ${run.shares} × ${formatMoney(run.price)} is exactly ${formatMoney(run.deposit)}.` },
-  ]
-}
 
 function formatMoney(value: string | null) {
   if (value === null) {
@@ -205,17 +195,6 @@ const ConcurrencyRun = () => {
         </div>
 
         {burst && <ConcurrencyLockQueue burst={burst} selectedTraceId={selectedTraceId} onOpen={openOrder} />}
-
-        <AutoscaleSection title="How it's protected">
-          <dl className="as-config">
-            {describeProtections(run).map((protection) => (
-              <div key={protection.name} className="as-config-row">
-                <dt>{protection.name}</dt>
-                <dd>{protection.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </AutoscaleSection>
 
         {renderStats()}
       </>
