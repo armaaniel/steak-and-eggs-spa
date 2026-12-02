@@ -29,8 +29,6 @@ const GET_CONCURRENCY_RUNS = gql`
         rejected
         errors
         balance
-        ledgerBalance
-        ledgerMatches
         sharesAfter
         sentWithinMs
         settledMs
@@ -135,7 +133,6 @@ const ConcurrencyRun = () => {
         <span className="num">{burst.rejected}</span>
         <span className={`num ${burst.errors > 0 ? 'warn' : ''}`}>{burst.errors}</span>
         <span className="num">{formatMoney(burst.balance)}</span>
-        <span className={`num ${burst.ledgerMatches ? '' : 'warn'}`}>{burst.ledgerMatches ? '✓ matches' : `✗ says ${formatMoney(burst.ledgerBalance)}`}</span>
         <span className="num">{burst.sharesAfter ?? '-'}</span>
       </div>
     )
@@ -190,7 +187,6 @@ const ConcurrencyRun = () => {
             <span className="num">Rejected</span>
             <span className="num">Errors</span>
             <span className="num">Balance after</span>
-            <span className="num">Ledger</span>
             <span className="num">Shares after</span>
           </div>
           {run.bursts.map(renderBurstRow)}

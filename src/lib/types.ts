@@ -382,8 +382,6 @@ export interface ConcurrencyBurst {
 	rejected:number
 	errors:number
 	balance:string | null
-	ledgerBalance:string | null
-	ledgerMatches:boolean
 	sharesAfter:number | null
 	sentWithinMs:number | null
 	settledMs:number | null
