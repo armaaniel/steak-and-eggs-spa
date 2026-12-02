@@ -1,11 +1,12 @@
-import { gql, useQuery } from '@apollo/client'
+import { gql, useApolloClient, useQuery } from '@apollo/client'
 import { useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import AutoscaleSection from '../../components/datacat/AutoscaleSection'
 import ConcurrencyLockQueue from '../../components/datacat/ConcurrencyLockQueue'
 import LoadNav from '../../components/datacat/LoadNav'
 import SegmentedToggle from '../../components/datacat/SegmentedToggle'
 import useTransition from '../../hooks/useTransition.ts'
-import type { ConcurrencyBurst, ConcurrencyRun as ConcurrencyRunData } from '../../lib/types.ts'
+import type { ConcurrencyBurst, ConcurrencyOrder, ConcurrencyRun as ConcurrencyRunData, OutletContextType, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 import '../../stylesheets/datacat/autoscale.css'
 import '../../stylesheets/datacat/concurrency.css'
@@ -51,6 +52,23 @@ const GET_CONCURRENCY_RUNS = gql`
   }
 `
 
+const GET_TRACE = gql`
+  query getTrace($id: ID!) {
+    trace(id: $id) {
+      id
+      createdAt
+      endpoint
+      duration
+      controller
+      action
+      status
+      errorClass
+      errorLocation
+      sentryEventId
+    }
+  }
+`
+
 interface RunsData {
   concurrencyRuns: ConcurrencyRunData[]
 }
@@ -88,6 +106,24 @@ function describeBurst(burst: ConcurrencyBurst) {
 const ConcurrencyRun = () => {
   const [side, setSide] = useState<Side>('buy')
   const [statsOpen, setStatsOpen] = useState(false)
+  const { detail, setDetail } = useOutletContext<OutletContextType>()
+  const client = useApolloClient()
+  const selectedTraceId = detail?.kind === 'trace' ? String(detail.trace.id) : null
+
+  // each order opens its own trace in the panel, and clicking the open one closes it
+  async function openOrder(order: ConcurrencyOrder) {
+    if (order.traceId === null) {
+      return
+    }
+
+    if (order.traceId === selectedTraceId) {
+      setDetail(null)
+      return
+    }
+
+    const { data: traceData } = await client.query<{ trace: Trace | null }>({ query: GET_TRACE, variables: { id: order.traceId }, fetchPolicy: 'cache-first' })
+    if (traceData?.trace) setDetail({ kind: 'trace', trace: traceData.trace })
+  }
 
   const { loading, error, data } = useQuery<RunsData>(GET_CONCURRENCY_RUNS, { fetchPolicy: 'cache-and-network' })
   const isLoaded = useTransition(loading, data || error)
@@ -168,10 +204,10 @@ const ConcurrencyRun = () => {
 
         <div className="cc-section">
           <div className="cc-section-header">
-            <p className="lr-panel-label">Lock queue · every order on the server's clock, in the order it got the account's lock</p>
+            <p className="lr-panel-label">Lock queue · every order on the server's clock, in the order it got the account's lock. Click one to open its trace</p>
             <SegmentedToggle label="Burst" value={side} onChange={setSide} options={SIDE_OPTIONS} loaded />
           </div>
-          {burst && <ConcurrencyLockQueue burst={burst} />}
+          {burst && <ConcurrencyLockQueue burst={burst} selectedTraceId={selectedTraceId} onOpen={openOrder} />}
         </div>
 
         <AutoscaleSection title="How it's protected">

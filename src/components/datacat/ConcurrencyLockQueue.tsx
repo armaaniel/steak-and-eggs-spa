@@ -3,6 +3,8 @@ import '../../stylesheets/datacat/concurrency.css'
 
 interface Props {
   burst: ConcurrencyBurst
+  selectedTraceId: string | null
+  onOpen: (order: ConcurrencyOrder) => void
 }
 
 const TICK_MS = 50
@@ -32,7 +34,7 @@ function describeSeen(side: ConcurrencyBurst['side'], order: ConcurrencyOrder) {
 }
 
 // one row per order on the server's clock, in the order each got the account's row lock
-const ConcurrencyLockQueue = ({ burst }: Props) => {
+const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
   const longest = Math.max(TICK_MS, ...burst.orders.map(lockReleasedMs))
   const scaleMs = Math.ceil(longest / TICK_MS) * TICK_MS
   const ticks = Array.from({ length: scaleMs / TICK_MS + 1 }, (_, index) => index * TICK_MS)
@@ -41,8 +43,18 @@ const ConcurrencyLockQueue = ({ burst }: Props) => {
     const filled = order.status === 201
     const hold = filled ? 'filled' : 'rejected'
 
+    const selected = order.traceId !== null && order.traceId === selectedTraceId
+
     return (
-      <div key={order.requestId} className="cc-queue-row">
+      <button
+        key={order.requestId}
+        type="button"
+        className={`cc-queue-row cc-queue-order ${selected ? 'selected' : ''}`}
+        onClick={() => onOpen(order)}
+        disabled={order.traceId === null}
+        aria-pressed={selected}
+        aria-label={`Order ${order.position}, ${filled ? 'filled' : 'rejected'}, open its trace`}
+      >
         <span className="cc-queue-index">{order.position}</span>
         <span className="cc-queue-track">
           <span className="cc-seg offset" style={{ width: percent(order.startedMs ?? 0, scaleMs) }} />
@@ -52,7 +64,7 @@ const ConcurrencyLockQueue = ({ burst }: Props) => {
         </span>
         <span className={`cc-queue-status ${hold}`}>{filled ? 'filled' : 'rejected'}</span>
         <span className="cc-queue-seen">{describeSeen(burst.side, order)}</span>
-      </div>
+      </button>
     )
   }
 
