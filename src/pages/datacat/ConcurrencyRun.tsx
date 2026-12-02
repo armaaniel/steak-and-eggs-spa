@@ -79,11 +79,13 @@ const SIDE_OPTIONS = [
   { value: 'sell' as Side, label: 'Sells' },
 ]
 
-const PROTECTIONS = [
-  { name: 'Lock order', value: 'Every order locks the account, then the position, always in that order, so two orders can never each hold one lock and wait on the other.' },
-  { name: 'Constraints', value: 'Eight Postgres check constraints back the money rules: balance ≥ 0, shares > 0, quantity > 0 and the rest. A bug would fail the write instead of saving a bad number.' },
-  { name: 'Exact math', value: 'Money is BigDecimal end to end, so 10 × $355.10 is exactly $3,551.00.' },
-]
+function describeProtections(run: ConcurrencyRunData) {
+  return [
+    { name: 'Lock order', value: 'Every order locks the account, then the position, always in that order, so two orders can never each hold one lock and wait on the other.' },
+    { name: 'Constraints', value: 'Eight Postgres check constraints back the money rules: balance ≥ 0, shares > 0, quantity > 0 and the rest. A bug would fail the write instead of saving a bad number.' },
+    { name: 'Exact math', value: `Money is BigDecimal end to end, so ${run.shares} × ${formatMoney(run.price)} is exactly ${formatMoney(run.deposit)}.` },
+  ]
+}
 
 function formatMoney(value: string | null) {
   if (value === null) {
@@ -93,7 +95,6 @@ function formatMoney(value: string | null) {
   return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-// the buys are capped by the account's money, and the sells by the shares the buys left in it
 function describeResult(run: ConcurrencyRunData, burst: ConcurrencyBurst) {
   const held = run.bursts.find((candidate) => candidate.side === 'buy')?.sharesAfter ?? run.shares
   const cap = burst.side === 'buy' ? run.shares : held
@@ -109,7 +110,6 @@ const ConcurrencyRun = () => {
   const client = useApolloClient()
   const selectedTraceId = detail?.kind === 'trace' ? String(detail.trace.id) : null
 
-  // each order opens its own trace in the panel, and clicking the open one closes it
   async function openOrder(order: ConcurrencyOrder) {
     if (order.traceId === null) {
       return
@@ -129,7 +129,6 @@ const ConcurrencyRun = () => {
   const runs = data?.concurrencyRuns || []
   const run = runs[runs.length - 1]
 
-  // what runs out first: the deposit for the buys, and the shares the buys left for the sells
   function describeStart(burst: ConcurrencyBurst) {
     if (burst.side === 'buy') {
       return formatMoney(run.deposit)
@@ -209,7 +208,7 @@ const ConcurrencyRun = () => {
 
         <AutoscaleSection title="How it's protected">
           <dl className="as-config">
-            {PROTECTIONS.map((protection) => (
+            {describeProtections(run).map((protection) => (
               <div key={protection.name} className="as-config-row">
                 <dt>{protection.name}</dt>
                 <dd>{protection.value}</dd>

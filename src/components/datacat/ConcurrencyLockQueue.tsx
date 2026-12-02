@@ -7,7 +7,6 @@ interface Props {
   onOpen: (order: ConcurrencyOrder) => void
 }
 
-// the smallest step that keeps the axis to a handful of labels, however long the run's queue
 const TICK_STEPS_MS = [10, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000]
 const MAX_TICKS = 8
 
@@ -47,14 +46,12 @@ function describeRanOut(side: ConcurrencyBurst['side'], order: ConcurrencyOrder)
   return `shares hit ${order.sharesSeen ?? '-'}`
 }
 
-// one row per order on the server's clock, in the order each got the account's row lock
 const ConcurrencyLockQueue = ({ burst, selectedTraceId, onOpen }: Props) => {
   const longest = Math.max(1, ...burst.orders.map(lockReleasedMs))
   const step = tickStep(longest)
   const scaleMs = Math.ceil(longest / step) * step
   const ticks = Array.from({ length: scaleMs / step + 1 }, (_, index) => index * step)
 
-  // the first order turned away right after one that filled is where the money ran out
   const ranOutIndex = burst.orders.findIndex((order, index) => index > 0 && order.status !== 201 && burst.orders[index - 1].status === 201)
 
   function renderOrder(order: ConcurrencyOrder, index: number) {
