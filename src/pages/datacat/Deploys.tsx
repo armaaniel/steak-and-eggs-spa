@@ -30,6 +30,10 @@ const GET_DEPLOYS = gql`
       canaryRunId
       canaryResult
       status
+      scanSeconds
+      testSeconds
+      buildSeconds
+      canarySeconds
     }
     deploySummary {
       since

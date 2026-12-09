@@ -13,6 +13,7 @@ interface Outcome {
   state: StepState
   value: string
   detail?: string
+  seconds?: number | null
 }
 
 const STEP_HEIGHT = 120
@@ -43,9 +44,9 @@ const GRID: CSSProperties = {
   rowGap: ROW_GAP,
 }
 
-function ciOutcome(result: string | null, deploy: Deploy): Outcome {
+function ciOutcome(result: string | null, deploy: Deploy, seconds: number | null): Outcome {
   if (result === 'success' || (result === null && deploy.bootedAt !== null)) {
-    return { state: 'ok', value: 'Passed' }
+    return { state: 'ok', value: 'Passed', seconds }
   }
 
   if (result === null) {
@@ -56,17 +57,18 @@ function ciOutcome(result: string | null, deploy: Deploy): Outcome {
     return { state: 'skip', value: 'Skipped' }
   }
 
-  return { state: 'fail', value: RESULT_LABELS[result] ?? result }
+  return { state: 'fail', value: RESULT_LABELS[result] ?? result, seconds }
 }
 
 function deployOutcome(deploy: Deploy): Outcome {
   const rollout = secondsBetween(deploy.deployStartedAt, deploy.liveAt)
+  const build = deploy.buildSeconds
 
   switch (deploy.status) {
     case 'live':
     case 'verified':
     case 'broken':
-      return { state: 'ok', value: 'Live', detail: rollout === null ? 'Rollout finished' : `Rollout took ${toDuration(rollout)}` }
+      return { state: 'ok', value: 'Live', seconds: build !== null && rollout !== null ? build + rollout : rollout }
     case 'deployed':
       return { state: 'ok', value: 'Deployed', detail: "Rollout wasn't timed" }
     case 'deploying':
@@ -74,7 +76,7 @@ function deployOutcome(deploy: Deploy): Outcome {
     case 'stuck':
       return { state: 'fail', value: 'Never finished', detail: 'Old version kept serving' }
     case 'build_failed':
-      return { state: 'fail', value: 'Build failed', detail: 'ECS was never asked' }
+      return { state: 'fail', value: 'Build failed', detail: 'ECS was never asked', seconds: build }
     case 'not_deployed':
       return { state: 'skip', value: deploy.deployResult === null ? "Didn't run" : RESULT_LABELS[deploy.deployResult] ?? deploy.deployResult }
     case 'held':
@@ -84,11 +86,11 @@ function deployOutcome(deploy: Deploy): Outcome {
 
 function canaryOutcome(deploy: Deploy): Outcome {
   if (deploy.canaryResult === 'pass') {
-    return { state: 'ok', value: 'Passed' }
+    return { state: 'ok', value: 'Passed', seconds: deploy.canarySeconds }
   }
 
   if (deploy.canaryResult === 'fail') {
-    return { state: 'fail', value: 'Failed', detail: 'Live and not working' }
+    return { state: 'fail', value: 'Failed', detail: 'Live and not working', seconds: deploy.canarySeconds }
   }
 
   if (deploy.status === 'live' || deploy.status === 'deployed') {
@@ -107,8 +109,8 @@ function edgeClass(into: Outcome) {
 }
 
 const DeployPipeline = ({ deploy }: Props) => {
-  const scan = ciOutcome(deploy.scanResult, deploy)
-  const test = ciOutcome(deploy.testResult, deploy)
+  const scan = ciOutcome(deploy.scanResult, deploy, deploy.scanSeconds)
+  const test = ciOutcome(deploy.testResult, deploy, deploy.testSeconds)
   const rollout = deployOutcome(deploy)
   const canary = canaryOutcome(deploy)
 
@@ -129,6 +131,7 @@ const DeployPipeline = ({ deploy }: Props) => {
             ))}
           </code>
           {outcome.detail && <span className="dp-step-detail">{outcome.detail}</span>}
+          {outcome.seconds != null && <span className="dp-step-time">{toDuration(outcome.seconds)}</span>}
         </div>
       </div>
     )

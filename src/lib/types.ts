@@ -105,6 +105,10 @@ export interface Deploy {
 	canaryRunId:string | null
 	canaryResult:'pass' | 'fail' | null
 	status:DeployStatus
+	scanSeconds:number | null
+	testSeconds:number | null
+	buildSeconds:number | null
+	canarySeconds:number | null
 }
 
 export interface DeploySummary {
