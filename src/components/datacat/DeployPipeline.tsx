@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 import { RESULT_LABELS, secondsBetween } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
 import type { Deploy } from '../../lib/types.ts'
@@ -15,29 +15,30 @@ interface Outcome {
   detail?: string
 }
 
-const STEP_HEIGHT = 84
+const STEP_HEIGHT = 120
 const ROW_GAP = 24
-const BRANCH_WIDTH = 48
+const GAP = 64
 const RADIUS = 10
+const PORT = 4
+const ARROW = 5
 const TOP = STEP_HEIGHT / 2
 const BOTTOM = STEP_HEIGHT + ROW_GAP + TOP
 const BRANCH_HEIGHT = BOTTOM + TOP
-const MIDDLE = BRANCH_WIDTH / 2
-const CURVE_START = MIDDLE - RADIUS
-const CURVE_END = MIDDLE + RADIUS
+const MIDDLE = GAP / 2
+const TIP = GAP - 1
 
-const STRAIGHT = `M0 ${TOP}H${BRANCH_WIDTH}`
-const JOIN = `M0 ${BOTTOM}H${CURVE_START}A${RADIUS} ${RADIUS} 0 0 0 ${MIDDLE} ${BOTTOM - RADIUS}V${TOP + RADIUS}A${RADIUS} ${RADIUS} 0 0 1 ${CURVE_END} ${TOP}H${BRANCH_WIDTH}`
+const LINE = `M${PORT} ${TOP}H${TIP}`
+const JOIN = `M${PORT} ${BOTTOM}H${MIDDLE - RADIUS}A${RADIUS} ${RADIUS} 0 0 0 ${MIDDLE} ${BOTTOM - RADIUS}V${TOP + RADIUS}A${RADIUS} ${RADIUS} 0 0 1 ${MIDDLE + RADIUS} ${TOP}`
+const ARROWHEAD = `M${TIP - ARROW} ${TOP - ARROW}L${TIP} ${TOP}L${TIP - ARROW} ${TOP + ARROW}`
 
-const WIRE = 'minmax(16px, 0.4fr)'
-const STEP = 'minmax(152px, 1fr)'
+const STEP = 'minmax(180px, 220px)'
 
 const GRID: CSSProperties = {
-  gridTemplateColumns: `${STEP} ${BRANCH_WIDTH}px ${WIRE} ${STEP} ${WIRE} ${STEP}`,
+  gridTemplateColumns: `${STEP} ${GAP}px ${STEP} ${GAP}px ${STEP}`,
   gridTemplateRows: `${STEP_HEIGHT}px ${STEP_HEIGHT}px`,
   gridTemplateAreas: `
-    "scan join w2 deploy w3 canary"
-    "test join .  .      .  .     "
+    "scan join deploy wire canary"
+    "test join .      .    .     "
   `,
   rowGap: ROW_GAP,
 }
@@ -111,23 +112,24 @@ const DeployPipeline = ({ deploy }: Props) => {
   const rollout = deployOutcome(deploy)
   const canary = canaryOutcome(deploy)
 
-  function renderWire(area: string, into: Outcome) {
+  function renderStep(area: string, name: string, command: string, outcome: Outcome) {
     return (
-      <svg className="dp-wire" style={{ gridArea: area }} height={STEP_HEIGHT} aria-hidden="true">
-        <line className={edgeClass(into)} x1="0" x2="100%" y1={TOP} y2={TOP} />
-      </svg>
-    )
-  }
-
-  function renderStep(area: string, name: string, tool: string, outcome: Outcome) {
-    return (
-      <div className={`dp-step dp-step-${area}`} style={{ gridArea: area }}>
+      <div className="dp-step" style={{ gridArea: area }}>
         <div className="dp-step-head">
           <span className="dp-step-name">{name}</span>
-          <span className="dp-step-tool">{tool}</span>
+          <span className={`dp-step-value ${outcome.state}`}>{outcome.value}</span>
         </div>
-        <span className="dp-step-value">{outcome.value}</span>
-        {outcome.detail && <span className="dp-step-detail">{outcome.detail}</span>}
+        <div className="dp-step-body">
+          <code className="dp-step-command">
+            {command.split(' ').map((word, index) => (
+              <Fragment key={index}>
+                {index > 0 && ' '}
+                <span className="dp-step-word">{word}</span>
+              </Fragment>
+            ))}
+          </code>
+          {outcome.detail && <span className="dp-step-detail">{outcome.detail}</span>}
+        </div>
       </div>
     )
   }
@@ -135,17 +137,26 @@ const DeployPipeline = ({ deploy }: Props) => {
   return (
     <div className="dp-pipeline-scroll">
       <div className="dp-pipeline" style={GRID}>
-        {renderStep('scan', 'Scan', 'Brakeman', scan)}
-        {renderStep('test', 'Test', 'RSpec', test)}
-        <svg style={{ gridArea: 'join' }} width={BRANCH_WIDTH} height={BRANCH_HEIGHT} aria-hidden="true">
-          <path className={edgeClass(rollout)} d={STRAIGHT} />
+        {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager', scan)}
+        {renderStep('test', 'Test', 'bundle exec rspec', test)}
+
+        <svg className="dp-edges" style={{ gridArea: 'join' }} width={GAP} height={BRANCH_HEIGHT} aria-hidden="true">
+          <path className={edgeClass(rollout)} d={LINE} />
           <path className={edgeClass(rollout)} d={JOIN} />
+          <path className={`${edgeClass(rollout)} dp-arrow`} d={ARROWHEAD} />
+          <circle className="dp-port" cx="0" cy={TOP} r={PORT} />
+          <circle className="dp-port" cx="0" cy={BOTTOM} r={PORT} />
         </svg>
 
-        {renderWire('w2', rollout)}
-        {renderStep('deploy', 'Deploy', 'ECS', rollout)}
-        {renderWire('w3', canary)}
-        {renderStep('canary', 'Canary', 'k6', canary)}
+        {renderStep('deploy', 'Deploy', 'aws ecs wait services-stable', rollout)}
+
+        <svg className="dp-edges" style={{ gridArea: 'wire' }} width={GAP} height={STEP_HEIGHT} aria-hidden="true">
+          <path className={edgeClass(canary)} d={LINE} />
+          <path className={`${edgeClass(canary)} dp-arrow`} d={ARROWHEAD} />
+          <circle className="dp-port" cx="0" cy={TOP} r={PORT} />
+        </svg>
+
+        {renderStep('canary', 'Canary', 'k6 run k6/canary.js', canary)}
       </div>
     </div>
   )

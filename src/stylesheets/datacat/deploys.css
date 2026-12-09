@@ -39,10 +39,14 @@
 	display:grid;
 }
 
+.dp-edges {
+	overflow:visible;
+}
+
 .dp-edge {
 	fill:none;
 	stroke:var(--dc-text-muted);
-	stroke-width:1.5;
+	stroke-width:1.25;
 }
 
 .dp-edge.dashed {
@@ -51,57 +55,37 @@
 	opacity:0.6;
 }
 
-.dp-wire {
-	width:100%;
-	overflow:visible;
+.dp-edge.dp-arrow {
+	stroke-dasharray:none;
+	stroke-linecap:round;
+	stroke-linejoin:round;
+}
+
+.dp-port {
+	fill:var(--dc-surface);
+	stroke:var(--dc-text-muted);
+	stroke-width:1.25;
 }
 
 .dp-step {
-	position:relative;
 	display:flex;
 	flex-direction:column;
-	justify-content:center;
-	row-gap:0.2rem;
 	min-width:0;
 	box-sizing:border-box;
-	padding:0.5rem 0.75rem;
-	border:1px solid color-mix(in srgb, var(--dc-border-strong) 45%, transparent);
-	border-radius:12px;
+	overflow:hidden;
+	border:1px solid color-mix(in srgb, var(--dc-border-strong) 35%, transparent);
+	border-radius:10px;
 	background-color:var(--dc-surface);
-}
-
-.dp-step::before,
-.dp-step::after {
-	content:'';
-	position:absolute;
-	top:calc(50% - 4px);
-	width:8px;
-	height:8px;
-	border-radius:50%;
-	background-color:var(--dc-text-muted);
-	box-shadow:0 0 0 2px var(--dc-surface);
-}
-
-.dp-step::before {
-	left:-4.5px;
-}
-
-.dp-step::after {
-	right:-4.5px;
-}
-
-.dp-step-scan::before,
-.dp-step-test::before,
-.dp-step-canary::after {
-	content:none;
+	box-shadow:var(--dc-shadow-card);
 }
 
 .dp-step-head {
 	display:flex;
+	justify-content:space-between;
 	align-items:baseline;
 	column-gap:0.5rem;
-	min-width:0;
-	padding-bottom:0.15rem;
+	padding:0.6rem 0.75rem;
+	border-bottom:1px solid color-mix(in srgb, var(--dc-border-strong) 20%, transparent);
 }
 
 .dp-step-name {
@@ -109,25 +93,52 @@
 	color:var(--dc-text);
 }
 
-.dp-step-tool,
 .dp-step-value,
 .dp-step-detail {
 	min-width:0;
 	overflow:hidden;
 	white-space:nowrap;
 	text-overflow:ellipsis;
-}
-
-.dp-step-tool,
-.dp-step-detail {
 	font-size:12px;
 	color:var(--dc-text-muted);
 }
 
 .dp-step-value {
-	font-size:13px;
 	font-weight:500;
+}
+
+.dp-step-value.ok {
+	color:var(--dc-healthy);
+}
+
+[data-theme="dark"] .dp-step-value.ok {
+	color:#95BA78;
+}
+
+.dp-step-value.fail {
+	color:var(--dc-series-2);
+}
+
+.dp-step-value.pending {
 	color:var(--dc-text);
+}
+
+.dp-step-body {
+	display:flex;
+	flex-direction:column;
+	row-gap:0.35rem;
+	padding:0.6rem 0.75rem;
+}
+
+.dp-step-command {
+	font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-size:12px;
+	line-height:1.5;
+	color:var(--dc-text);
+}
+
+.dp-step-word {
+	white-space:nowrap;
 }
 
 .dp-footnote {
