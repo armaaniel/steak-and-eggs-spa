@@ -33,16 +33,7 @@ const GET_DEPLOYS = gql`
     deploySummary {
       since
       pushes
-      deploys
-      perWeek
       held
-      leadTimeMedian
-      leadTimeP90
-      leadTimeMeasured
-      checked
-      broken
-      changeFailureRate
-      recoveryMedian
     }
   }
 `
@@ -221,48 +212,6 @@ const Deploys = () => {
     )
   }
 
-  function renderTile(label: string, value: string, note: string, measured: boolean) {
-    return (
-      <div key={label} className={`positions-container chart-fade dp-card dp-tile ${measured ? '' : 'unmeasured'} ${isLoaded ? 'loaded' : ''}`}>
-        <p className="lr-stat-label">{label}</p>
-        <p className={`lr-stat-value ${measured ? '' : 'dp-none'}`}>{value}</p>
-        <p className="dc-detail-muted">{note}</p>
-      </div>
-    )
-  }
-
-  function renderSummary() {
-    if (!summary) {
-      return null
-    }
-
-    const rate = summary.changeFailureRate
-    let recoveryNote = 'No deploy has failed the canary yet'
-
-    if (summary.broken > 0) {
-      recoveryNote = summary.recoveryMedian === null ? 'No passing deploy since the last failure' : `Median from a broken deploy to the next passing one`
-    }
-
-    return (
-      <div className="dp-tiles">
-        {renderTile('Deploys a week', summary.perWeek === null ? '-' : String(summary.perWeek), `${plural(summary.deploys, 'deploy')} since ${toDay(summary.since)}`, summary.perWeek !== null)}
-        {renderTile(
-          'Lead time',
-          summary.leadTimeMedian === null ? 'Not measured' : toDuration(summary.leadTimeMedian),
-          summary.leadTimeMeasured === 0 ? 'Commit to rollout finished, once rollouts are timed' : `Median from commit to rollout finished, over ${plural(summary.leadTimeMeasured, 'timed deploy')}`,
-          summary.leadTimeMedian !== null,
-        )}
-        {renderTile(
-          'Change failure rate',
-          rate === null ? 'Not measured' : `${Math.round(rate * 100)}%`,
-          summary.checked === 0 ? 'Needs a canary run after each deploy' : `${summary.broken} of ${plural(summary.checked, 'checked deploy')} failed the canary`,
-          rate !== null,
-        )}
-        {renderTile('Time to recover', summary.recoveryMedian === null ? '-' : toDuration(summary.recoveryMedian), recoveryNote, summary.recoveryMedian !== null)}
-      </div>
-    )
-  }
-
   function renderLookup() {
     const at = Date.parse(lookupAt)
 
@@ -315,7 +264,6 @@ const Deploys = () => {
   return (
     <>
       {renderLatest()}
-      {renderSummary()}
 
       <div className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
         <DeploysChart

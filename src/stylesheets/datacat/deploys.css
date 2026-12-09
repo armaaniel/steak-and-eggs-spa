@@ -103,28 +103,6 @@
 	color:var(--dc-text);
 }
 
-.dp-tiles {
-	display:grid;
-	grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
-	gap:1rem;
-}
-
-.positions-container.dp-tile {
-	row-gap:0.25rem;
-}
-
-.positions-container.dp-tile.unmeasured {
-	border:1px dashed var(--dc-border-strong);
-	background-color:transparent;
-	box-shadow:none;
-}
-
-.lr-stat-value.dp-none {
-	font-size:15px;
-	font-weight:500;
-	color:var(--dc-text-muted);
-}
-
 .dp-footnote {
 	padding-top:0.25rem;
 }

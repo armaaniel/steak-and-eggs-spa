@@ -126,16 +126,7 @@ export interface Deploy {
 export interface DeploySummary {
 	since:string | null
 	pushes:number
-	deploys:number
-	perWeek:number | null
 	held:number
-	leadTimeMedian:number | null
-	leadTimeP90:number | null
-	leadTimeMeasured:number
-	checked:number
-	broken:number
-	changeFailureRate:number | null
-	recoveryMedian:number | null
 }
 
 export interface TraceStats {
