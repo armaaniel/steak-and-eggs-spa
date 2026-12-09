@@ -6,7 +6,6 @@ import '../../stylesheets/datacat/endpoint.css'
 import Sidebar from '../../components/datacat/Sidebar'
 import DCNavbar from '../../components/datacat/DCNavbar'
 import TraceDetailsPanel from '../../components/datacat/TraceDetailsPanel'
-import CableConnectionDetailsPanel from '../../components/datacat/CableConnectionDetailsPanel'
 import IngesterDetailsPanel from '../../components/datacat/IngesterDetailsPanel'
 import DependencyDetailsPanel from '../../components/datacat/DependencyDetailsPanel'
 import JobDetailsPanel from '../../components/datacat/JobDetailsPanel'
@@ -39,8 +38,6 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
   switch (detail.kind) {
     case 'trace':
       return <TraceDetailsPanel trace={detail.trace} />
-    case 'cable':
-      return <CableConnectionDetailsPanel connection={detail.connection} />
     case 'dependency':
       return <DependencyDetailsPanel node={detail.node} />
     case 'job':

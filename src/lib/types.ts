@@ -67,21 +67,6 @@ export interface Span {
 	dropped?:number | null
 }
 
-export interface Connection {
-	startedAt: string
-	connectionState: string
-	subscriptions: Subscription[]
-}
-
-export interface Subscription {
-	channel: string
-	symbol: string
-}
-
-export interface ConnectionWithID extends Connection {
-  id: number
-}
-
 export interface DependencyNode {
 	id:string
 	title:string
@@ -98,7 +83,6 @@ export type DependencyView = 'live' | 'scaled'
 
 export type Detail =
 	| {kind:'trace'; trace:Trace}
-	| {kind:'cable'; connection:ConnectionWithID}
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
 	| {kind:'deploy'; deploy:Deploy; shippedWith:Deploy | null}

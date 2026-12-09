@@ -11,7 +11,6 @@ import Privacy from './pages/Privacy'
 import DeleteAccount from './pages/DeleteAccount'
 import DatacatHome from './pages/datacat/DatacatHome'
 import Endpoint from './pages/datacat/Endpoint'
-import Connections from './pages/datacat/Connections'
 import Ingester from './pages/datacat/Ingester'
 import LoadRun from './pages/datacat/LoadRun'
 import CableRun from './pages/datacat/CableRun'
@@ -50,7 +49,6 @@ function App() {
             <Route path="/datacat/:method/*" element={<Endpoint />} />
             <Route path="/datacat/dependencies/" element={<Navigate to="/datacat#dependencies" replace />} />
             <Route path="/datacat/traces/" element={<Navigate to="/datacat#overview" replace />} />
-            <Route path="/datacat/connections/" element={<Connections />} />
             <Route path="/datacat/uptime/" element={<Navigate to="/datacat#uptime" replace />} />
             <Route path="/datacat/ingester/" element={<Ingester />} />
             <Route path="/datacat/load/" element={<Navigate to="/datacat/load/http" replace />} />

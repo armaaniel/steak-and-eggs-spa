@@ -89,10 +89,6 @@ const Sidebar = ({ onHome }: { onHome: boolean }) => {
         ),
       )}
 
-      <NavLink to="/datacat/connections" className={({ isActive }) => `side-button ${isActive ? 'active' : ''}`}>
-        Active Connections
-      </NavLink>
-
       <NavLink to="/datacat/ingester" className={({ isActive }) => `side-button ${isActive ? 'active' : ''}`}>
         Ingester
       </NavLink>
