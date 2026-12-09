@@ -17,6 +17,7 @@ import LoadRun from './pages/datacat/LoadRun'
 import CableRun from './pages/datacat/CableRun'
 import AutoscaleRun from './pages/datacat/AutoscaleRun'
 import ConcurrencyRun from './pages/datacat/ConcurrencyRun'
+import Deploys from './pages/datacat/Deploys'
 import DCList from './layouts/datacat/DCList'
 import NotFound from './pages/NotFound'
 
@@ -57,6 +58,7 @@ function App() {
             <Route path="/datacat/load/ws" element={<CableRun />} />
             <Route path="/datacat/load/autoscale" element={<AutoscaleRun />} />
             <Route path="/datacat/load/concurrency" element={<ConcurrencyRun />} />
+            <Route path="/datacat/deploys" element={<Deploys />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

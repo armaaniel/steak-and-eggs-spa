@@ -101,7 +101,42 @@ export type Detail =
 	| {kind:'cable'; connection:ConnectionWithID}
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
+	| {kind:'deploy'; deploy:Deploy; shippedWith:Deploy | null}
 	| IngesterDetail
+
+export type DeployStatus = 'held' | 'build_failed' | 'stuck' | 'not_deployed' | 'deployed' | 'live' | 'verified' | 'broken' | 'deploying'
+
+export interface Deploy {
+	sha:string
+	message:string | null
+	committedAt:string | null
+	pushedAt:string | null
+	runId:string | null
+	scanResult:string | null
+	testResult:string | null
+	deployResult:string | null
+	deployStartedAt:string | null
+	liveAt:string | null
+	bootedAt:string | null
+	canaryRunId:string | null
+	canaryResult:'pass' | 'fail' | null
+	status:DeployStatus
+}
+
+export interface DeploySummary {
+	since:string | null
+	pushes:number
+	deploys:number
+	perWeek:number | null
+	held:number
+	leadTimeMedian:number | null
+	leadTimeP90:number | null
+	leadTimeMeasured:number
+	checked:number
+	broken:number
+	changeFailureRate:number | null
+	recoveryMedian:number | null
+}
 
 export interface TraceStats {
 	p50: number

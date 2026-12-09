@@ -101,6 +101,10 @@ const Sidebar = ({ onHome }: { onHome: boolean }) => {
         Load Tests
       </Link>
 
+      <NavLink to="/datacat/deploys" className={({ isActive }) => `side-button ${isActive ? 'active' : ''}`}>
+        Deploys
+      </NavLink>
+
       <ThemeToggle className="dc-theme-toggle" />
     </div>
   )

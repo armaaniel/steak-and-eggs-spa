@@ -1,0 +1,100 @@
+import BucketBarChart from './BucketBarChart'
+import type { BarSeries, ChartBar, Hover } from './bucketChart'
+import { isShipped, weekStart } from '../../lib/deploys.ts'
+import type { Deploy } from '../../lib/types.ts'
+
+interface Props {
+  deploys: Deploy[]
+  hover: Hover | null
+  setHover: (hover: Hover | null) => void
+  chartLeft: number
+  setYLabelWidth: (width: number) => void
+  selectedWeek: number | null
+  selectWeek: (start: number) => void
+  clearWeek: () => void
+}
+
+const DEPLOY_SERIES: BarSeries[] = [
+  { key: 'shipped', label: 'deployed', color: 'var(--dc-healthy)', hoverColor: '#95BA78' },
+  { key: 'held', label: 'held back by CI', color: 'var(--dc-status-warn)', minHeight: 2.5 },
+  { key: 'failed', label: "didn't deploy", color: 'var(--dc-series-2)', minHeight: 2.5 },
+]
+
+function toSegmentKey(deploy: Deploy) {
+  if (isShipped(deploy)) {
+    return 'shipped'
+  }
+
+  return deploy.status === 'held' ? 'held' : 'failed'
+}
+
+function toWeekBars(deploys: Deploy[]): ChartBar[] {
+  const counts = new Map<number, Record<string, number>>()
+
+  for (const deploy of deploys) {
+    if (deploy.pushedAt === null) {
+      continue
+    }
+
+    const start = weekStart(Date.parse(deploy.pushedAt))
+    const segments = counts.get(start) ?? { shipped: 0, held: 0, failed: 0 }
+    segments[toSegmentKey(deploy)] += 1
+    counts.set(start, segments)
+  }
+
+  if (counts.size === 0) {
+    return []
+  }
+
+  const bars: ChartBar[] = []
+  const week = new Date(Math.min(...counts.keys()))
+  const lastWeek = weekStart(Date.now())
+
+  while (week.getTime() <= lastWeek) {
+    const start = week.getTime()
+    week.setDate(week.getDate() + 7)
+    const segments = counts.get(start) ?? { shipped: 0, held: 0, failed: 0 }
+    const hoverText = `Week of ${new Date(start).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })}`
+
+    bars.push({ start, end: week.getTime(), segments, hoverText, legendValues: segments })
+  }
+
+  return bars
+}
+
+const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek }: Props) => {
+  const bars = toWeekBars(deploys)
+  const selectedIndex = selectedWeek === null ? null : bars.findIndex((bar) => bar.start === selectedWeek)
+
+  function selectBar(index: number) {
+    if (bars[index].start === selectedWeek) {
+      clearWeek()
+      return
+    }
+
+    selectWeek(bars[index].start)
+  }
+
+  return (
+    <BucketBarChart
+      title="Pushes to main, by week"
+      emptyMessage="No pushes recorded yet."
+      bars={bars}
+      series={DEPLOY_SERIES}
+      chartName="deploys"
+      hover={hover}
+      setHover={setHover}
+      chartLeft={chartLeft}
+      setYLabelWidth={setYLabelWidth}
+      selectedIndex={selectedIndex === -1 ? null : selectedIndex}
+      selectBar={selectBar}
+      onBackgroundClick={clearWeek}
+      showTimeLabels
+      tooltipKeys={['shipped']}
+      tooltipKeysWhenAboveZero={['held', 'failed']}
+      pinSelected
+    />
+  )
+}
+
+export default DeploysChart

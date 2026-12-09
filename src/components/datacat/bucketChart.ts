@@ -39,7 +39,7 @@ export interface XLabel {
 }
 
 export interface Hover {
-  chart: 'latency' | 'requests' | 'uptime'
+  chart: 'latency' | 'requests' | 'uptime' | 'deploys'
   index: number
 }
 

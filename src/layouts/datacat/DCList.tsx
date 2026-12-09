@@ -10,6 +10,7 @@ import CableConnectionDetailsPanel from '../../components/datacat/CableConnectio
 import IngesterDetailsPanel from '../../components/datacat/IngesterDetailsPanel'
 import DependencyDetailsPanel from '../../components/datacat/DependencyDetailsPanel'
 import JobDetailsPanel from '../../components/datacat/JobDetailsPanel'
+import DeployDetailsPanel from '../../components/datacat/DeployDetailsPanel'
 import StatsPanel from '../../components/datacat/StatsPanel'
 import SidebarWidthToggle from '../../components/datacat/SidebarWidthToggle'
 import useEndpoint from '../../hooks/useEndpoint'
@@ -44,6 +45,8 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
       return <DependencyDetailsPanel node={detail.node} />
     case 'job':
       return <JobDetailsPanel key={detail.name} name={detail.name} />
+    case 'deploy':
+      return <DeployDetailsPanel deploy={detail.deploy} shippedWith={detail.shippedWith} />
     case 'boot':
     case 'connection':
       return <IngesterDetailsPanel detail={detail} />
@@ -247,7 +250,7 @@ function DCList() {
         >
           {detail && (
             <div className="dc-side-header-container">
-              <h3 className="catlas-text">{detail.kind === 'dependency' ? detail.node.title : detail.kind === 'job' ? detail.label : 'Details'}</h3>
+              <h3 className="catlas-text">{detail.kind === 'dependency' ? detail.node.title : detail.kind === 'job' ? detail.label : detail.kind === 'deploy' ? `Push ${detail.deploy.sha.slice(0, 7)}` : 'Details'}</h3>
               <div className="dc-back-button-container">
                 <button className="dc-back-button" onClick={closeDetails}>
                   {' '}
