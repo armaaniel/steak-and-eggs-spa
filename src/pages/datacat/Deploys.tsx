@@ -6,7 +6,7 @@ import DeploysChart from '../../components/datacat/DeploysChart'
 import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
-import { STATUS_LABELS, findHeldAt, findLiveAt, findShippedWith, secondsBetween, servingFrom, shortSha, weekStart } from '../../lib/deploys.ts'
+import { STATUS_LABELS, findShippedWith, secondsBetween, shortSha, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Column, Deploy, DeploySummary, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
@@ -52,12 +52,6 @@ function toDay(at: string | null) {
   return at === null ? '-' : new Date(at).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })
 }
 
-function toLocalInput(time: number) {
-  const date = new Date(time)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 function plural(count: number, word: string, words = `${word}s`) {
   return `${count} ${count === 1 ? word : words}`
 }
@@ -67,7 +61,6 @@ const Deploys = () => {
   const [hover, setHover] = useState<Hover | null>(null)
   const [yLabelWidth, setYLabelWidth] = useState(0)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
-  const [lookupAt, setLookupAt] = useState(() => toLocalInput(Date.now()))
 
   const { loading, error, data } = useQuery<DeploysData>(GET_DEPLOYS, { fetchPolicy: 'cache-and-network' })
   const isLoaded = useTransition(loading, data || error)
@@ -123,47 +116,6 @@ const Deploys = () => {
     )
   }
 
-  function renderLookup() {
-    const at = Date.parse(lookupAt)
-
-    if (Number.isNaN(at) || deploys.length === 0) {
-      return null
-    }
-
-    const { live, next } = findLiveAt(deploys, at)
-    const held = findHeldAt(deploys, at)
-
-    function renderAnswer(kind: string, label: string, deploy: Deploy, note: string) {
-      return (
-        <button type="button" key={`${kind}-${deploy.sha}`} className={`dp-answer ${kind}`} onClick={() => openDeploy(deploy)}>
-          <span className="lr-stat-label">{label}</span>
-          <span className="dp-sha">{shortSha(deploy.sha)}</span>
-          <span className="dp-message">{deploy.message ?? '-'}</span>
-          <span className="dc-detail-muted">{note}</span>
-        </button>
-      )
-    }
-
-    return (
-      <div className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
-        <div className="dp-lookup-head">
-          <label className="ing-card-title" htmlFor="dp-lookup-at">
-            What was live at
-          </label>
-          <input id="dp-lookup-at" type="datetime-local" className="dp-lookup-input" value={lookupAt} onChange={(event) => setLookupAt(event.target.value)} />
-        </div>
-
-        <div className="dp-answers">
-          {live ? renderAnswer('live', 'Live', live, `Serving since ${toShortTime(servingFrom(live) as string)}`) : <p className="lr-message">Nothing had deployed yet.</p>}
-          {held.map((deploy) => renderAnswer('held', 'Pushed, held back by CI', deploy, `Pushed ${toShortTime(deploy.pushedAt as string)}`))}
-          {next && held.length === 0 && renderAnswer('next', 'Next deploy', next, `Serving from ${toShortTime(servingFrom(next) as string)}`)}
-        </div>
-
-        <p className="dc-detail-muted dp-footnote">Before Dec 8, rollouts weren't timed, so those deploys count from their push.</p>
-      </div>
-    )
-  }
-
   if (error) {
     return (
       <div className="positions-container dp-card loaded">
@@ -205,8 +157,6 @@ const Deploys = () => {
         </div>
         <TraceTable key={selectedWeek ?? 'all'} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={openDeploy} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="No pushes recorded yet" />
       </div>
-
-      {renderLookup()}
     </>
   )
 }
