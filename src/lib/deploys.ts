@@ -26,6 +26,13 @@ export const STATUS_SWATCHES: Record<DeployStatus, string> = {
   deploying: 'pending',
 }
 
+export const RESULT_LABELS: Record<string, string> = {
+  success: 'Passed',
+  failure: 'Failed',
+  cancelled: 'Cancelled',
+  skipped: 'Skipped',
+}
+
 const SHIPPED: DeployStatus[] = ['deployed', 'live', 'verified', 'broken']
 
 export function weekStart(time: number) {

@@ -1,5 +1,5 @@
 import DetailRows, { type DetailRow } from './DetailRows'
-import { REPO_URL, STATUS_LABELS, STATUS_SWATCHES, secondsBetween, shortSha } from '../../lib/deploys.ts'
+import { REPO_URL, RESULT_LABELS, STATUS_LABELS, STATUS_SWATCHES, secondsBetween, shortSha } from '../../lib/deploys.ts'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -7,13 +7,6 @@ import '../../stylesheets/datacat/uptime.css'
 interface Props {
   deploy: Deploy
   shippedWith: Deploy | null
-}
-
-const RESULT_LABELS: Record<string, string> = {
-  success: 'Passed',
-  failure: 'Failed',
-  cancelled: 'Cancelled',
-  skipped: 'Skipped',
 }
 
 const STATUS_NOTES: Partial<Record<Deploy['status'], string>> = {

@@ -1,6 +1,7 @@
 import { gql, useQuery } from '@apollo/client'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
+import DeployPipeline from '../../components/datacat/DeployPipeline'
 import DeploysChart from '../../components/datacat/DeploysChart'
 import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
@@ -45,23 +46,6 @@ interface DeploysData {
 
 type DeployRow = Deploy & { id: string }
 
-type StopState = 'ok' | 'fail' | 'pending' | 'unknown' | 'skip'
-
-interface Stop {
-  question: string
-  state: StopState
-  value: string
-  detail: string
-}
-
-const STOP_MARKS: Record<StopState, string> = {
-  ok: '✓',
-  fail: '✕',
-  pending: '…',
-  unknown: '?',
-  skip: '–',
-}
-
 const RECORDS_PER_PAGE = 12
 
 function toDay(at: string | null) {
@@ -76,61 +60,6 @@ function toLocalInput(time: number) {
 
 function plural(count: number, word: string, words = `${word}s`) {
   return `${count} ${count === 1 ? word : words}`
-}
-
-function passStop(deploy: Deploy): Stop {
-  const question = 'Did it pass?'
-
-  if (deploy.testResult === null) {
-    return { question, state: 'pending', value: 'Waiting for CI', detail: 'The new task booted before CI reported' }
-  }
-
-  if (deploy.status === 'held') {
-    const failed = deploy.testResult !== 'success' ? 'The tests' : 'The security scan'
-    return { question, state: 'fail', value: 'Held back', detail: `${failed} failed, so it never deployed` }
-  }
-
-  return { question, state: 'ok', value: 'Passed', detail: 'Security scan and tests' }
-}
-
-function runningStop(deploy: Deploy): Stop {
-  const question = 'Is it running?'
-  const rollout = secondsBetween(deploy.deployStartedAt, deploy.liveAt)
-
-  switch (deploy.status) {
-    case 'live':
-    case 'verified':
-    case 'broken':
-      return { question, state: 'ok', value: 'Live', detail: rollout === null ? 'Rollout finished' : `Rollout took ${toDuration(rollout)}` }
-    case 'stuck':
-      return { question, state: 'fail', value: 'Rollout never finished', detail: 'The old version kept serving' }
-    case 'build_failed':
-      return { question, state: 'fail', value: 'Build failed', detail: 'ECS was never asked' }
-    case 'deploying':
-      return { question, state: 'pending', value: 'Rolling out', detail: deploy.bootedAt ? `New task booted ${toShortTime(deploy.bootedAt)}` : '' }
-    case 'deployed':
-      return { question, state: 'unknown', value: 'Not recorded', detail: 'Pushed before rollouts were timed' }
-    default:
-      return { question, state: 'skip', value: 'Never deployed', detail: '' }
-  }
-}
-
-function worksStop(deploy: Deploy): Stop {
-  const question = 'Does it work?'
-
-  if (deploy.canaryResult === 'pass') {
-    return { question, state: 'ok', value: 'Canary passed', detail: 'Ran right after the rollout' }
-  }
-
-  if (deploy.canaryResult === 'fail') {
-    return { question, state: 'fail', value: 'Canary failed', detail: 'This version was live and not working' }
-  }
-
-  if (deploy.status === 'live' || deploy.status === 'deployed') {
-    return { question, state: 'unknown', value: 'Not checked', detail: 'No canary ran after this deploy' }
-  }
-
-  return { question, state: 'skip', value: '-', detail: '' }
 }
 
 const Deploys = () => {
@@ -172,42 +101,24 @@ const Deploys = () => {
     { key: 'canaryResult', label: 'Canary', sortable: false, render: (deploy) => (deploy.canaryResult === null ? '-' : deploy.canaryResult === 'pass' ? 'Passed' : 'Failed') },
   ]
 
-  function renderStop(stop: Stop, index: number, stops: Stop[]) {
-    const nextState = stops[index + 1]?.state
-
-    return (
-      <li key={stop.question} className="dp-stop">
-        <span className="lr-stat-label">{stop.question}</span>
-        <span className="dp-stop-line">
-          <span className={`dp-node ${stop.state}`} aria-hidden="true">
-            {STOP_MARKS[stop.state]}
-          </span>
-          {nextState && <span className={`dp-rail ${nextState === 'ok' || nextState === 'fail' ? '' : 'dashed'}`} />}
-        </span>
-        <span className="dp-stop-value">{stop.value}</span>
-        {stop.detail && <span className="dc-detail-muted">{stop.detail}</span>}
-      </li>
-    )
-  }
-
-  function renderLatest() {
+  function renderPipeline() {
     const latest = deploys[0]
 
     if (!latest) {
       return null
     }
 
-    const stops = [passStop(latest), runningStop(latest), worksStop(latest)]
+    const shown = deploys.find((deploy) => deploy.sha === selectedSha) ?? latest
 
     return (
-      <div className={`positions-container chart-fade dp-card dp-latest ${isLoaded ? 'loaded' : ''}`}>
-        <button type="button" className="dp-latest-head" onClick={() => openDeploy(latest)}>
-          <span className="lr-stat-label">Latest push</span>
-          <span className="dp-sha">{shortSha(latest.sha)}</span>
-          <span className="dp-message">{latest.message ?? 'Waiting for CI to report'}</span>
-          {latest.pushedAt && <span className="dc-detail-muted">{toShortTime(latest.pushedAt)}</span>}
+      <div className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
+        <button type="button" className="dp-latest-head" onClick={() => openDeploy(shown)}>
+          <span className="lr-stat-label">{shown === latest ? 'Latest push' : 'Push'}</span>
+          <span className="dp-sha">{shortSha(shown.sha)}</span>
+          <span className="dp-message">{shown.message ?? 'Waiting for CI to report'}</span>
+          {shown.pushedAt && <span className="dc-detail-muted">{toShortTime(shown.pushedAt)}</span>}
         </button>
-        <ol className="dp-track">{stops.map(renderStop)}</ol>
+        <DeployPipeline deploy={shown} />
       </div>
     )
   }
@@ -263,7 +174,7 @@ const Deploys = () => {
 
   return (
     <>
-      {renderLatest()}
+      {renderPipeline()}
 
       <div className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
         <DeploysChart
