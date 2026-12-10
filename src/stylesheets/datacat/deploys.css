@@ -5,7 +5,7 @@
 .dp-latest-head,
 .dp-latest-toggle {
 	display:flex;
-	flex-wrap:wrap;
+	flex-wrap:nowrap;
 	align-items:baseline;
 	column-gap:0.75rem;
 	row-gap:0.25rem;
@@ -34,9 +34,23 @@
 }
 
 .dp-message {
+	flex:1 1 auto;
 	min-width:0;
+	overflow:hidden;
+	white-space:nowrap;
+	text-overflow:ellipsis;
 	color:var(--dc-text);
-	overflow-wrap:anywhere;
+}
+
+.dp-latest-head > *,
+.dp-latest-toggle > * {
+	flex-shrink:0;
+	white-space:nowrap;
+}
+
+.dp-latest-head > .dp-latest-toggle,
+.dp-latest-toggle > .dp-message {
+	flex-shrink:1;
 }
 
 .dp-pipeline-scroll {

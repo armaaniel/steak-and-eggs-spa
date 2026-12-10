@@ -201,7 +201,7 @@ const Deploys = () => {
               {shortSha(shown.sha)}
             </a>
             <button type="button" className="dp-latest-toggle" onClick={() => setPickerOpen(!pickerOpen)} aria-expanded={pickerOpen}>
-              <span className="dp-message">{shown.message ?? 'Waiting for CI to report'}</span>
+              <span className="dp-message" title={shown.message ?? undefined}>{shown.message ?? 'Waiting for CI to report'}</span>
               {shown.pushedAt && <span className="dc-detail-muted">{toShortTime(shown.pushedAt)}</span>}
               {liveAfter !== null && <span className="dc-detail-muted">{toDuration(liveAfter)}</span>}
               <span className={`as-chevron dp-chevron ${pickerOpen ? 'open' : ''}`} aria-hidden="true">
