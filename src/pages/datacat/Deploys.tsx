@@ -8,7 +8,7 @@ import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
 import { STATUS_LABELS, findShippedWith, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
-import type { Column, Deploy, DeploySummary, OutletContextType } from '../../lib/types.ts'
+import type { Column, Deploy, DeployStage, DeploySummary, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 import '../../stylesheets/datacat/autoscale.css'
 import '../../stylesheets/datacat/uptime.css'
@@ -35,6 +35,10 @@ const GET_DEPLOYS = gql`
       testSeconds
       buildSeconds
       canarySeconds
+      scanFailure
+      testFailure
+      deployFailure
+      canaryFailure
     }
     deploySummary {
       since
@@ -88,8 +92,8 @@ const Deploys = () => {
   const deploys = data?.deploys || []
   const summary = data?.deploySummary
   const chartLeft = yLabelWidth + Y_LABEL_GAP
-  const selectedSha = detail?.kind === 'deploy' || detail?.kind === 'rollout' || detail?.kind === 'canary' ? detail.deploy.sha : null
-  const openedStage = detail?.kind === 'rollout' || detail?.kind === 'canary' ? detail.kind : null
+  const selectedSha = detail !== null && 'deploy' in detail ? detail.deploy.sha : null
+  const openedStage = detail !== null && 'deploy' in detail && detail.kind !== 'deploy' ? detail.kind : null
 
   const rows: DeployRow[] = deploys
     .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
@@ -107,7 +111,7 @@ const Deploys = () => {
     { key: 'canaryResult', label: 'Canary', sortable: false, render: (deploy) => (deploy.canaryResult === null ? '-' : deploy.canaryResult === 'pass' ? 'Passed' : 'Failed') },
   ]
 
-  function toggleStage(stage: 'rollout' | 'canary', deploy: Deploy) {
+  function toggleStage(stage: DeployStage, deploy: Deploy) {
     if (stage === openedStage && deploy.sha === selectedSha) {
       setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
       return

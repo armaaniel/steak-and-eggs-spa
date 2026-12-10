@@ -1,14 +1,12 @@
 import { Fragment, type CSSProperties } from 'react'
 import { RESULT_LABELS, secondsBetween } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
-import type { Deploy } from '../../lib/types.ts'
-
-type Stage = 'rollout' | 'canary'
+import type { Deploy, DeployStage } from '../../lib/types.ts'
 
 interface Props {
   deploy: Deploy
-  openedStage: Stage | null
-  openStage: (stage: Stage) => void
+  openedStage: DeployStage | null
+  openStage: (stage: DeployStage) => void
 }
 
 type StepState = 'ok' | 'fail' | 'pending' | 'unknown' | 'skip'
@@ -105,6 +103,11 @@ function canaryOutcome(deploy: Deploy): Outcome {
 }
 
 const REACHED: StepState[] = ['ok', 'fail', 'pending']
+const FAILED_RESULTS = ['failure', 'cancelled']
+
+function failed(result: string | null) {
+  return result !== null && FAILED_RESULTS.includes(result)
+}
 
 function edgeClass(into: Outcome) {
   const reached = REACHED.includes(into.state)
@@ -117,10 +120,12 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
   const test = ciOutcome(deploy.testResult, deploy, deploy.testSeconds)
   const rollout = deployOutcome(deploy)
   const canary = canaryOutcome(deploy)
-  const rolloutStage: Stage | null = deploy.deployStartedAt !== null || deploy.buildSeconds !== null ? 'rollout' : null
-  const canaryStage: Stage | null = deploy.canaryRunId !== null ? 'canary' : null
+  const scanStage: DeployStage | null = failed(deploy.scanResult) ? 'scan' : null
+  const testStage: DeployStage | null = failed(deploy.testResult) ? 'test' : null
+  const rolloutStage: DeployStage | null = deploy.deployStartedAt !== null || deploy.buildSeconds !== null ? 'rollout' : null
+  const canaryStage: DeployStage | null = deploy.canaryRunId !== null ? 'canary' : null
 
-  function renderStep(area: string, name: string, command: string, outcome: Outcome, stage: Stage | null = null) {
+  function renderStep(area: string, name: string, command: string, outcome: Outcome, stage: DeployStage | null = null) {
     const content = (
       <>
         <span className="dp-step-head">
@@ -162,8 +167,8 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
   return (
     <div className="dp-pipeline-scroll">
       <div className="dp-pipeline" style={GRID}>
-        {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager', scan)}
-        {renderStep('test', 'Test', 'bundle exec rspec', test)}
+        {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager', scan, scanStage)}
+        {renderStep('test', 'Test', 'bundle exec rspec', test, testStage)}
 
         <svg className="dp-edges" style={{ gridArea: 'join' }} width={GAP} height={BRANCH_HEIGHT} aria-hidden="true">
           <path className={edgeClass(rollout)} d={LINE} />

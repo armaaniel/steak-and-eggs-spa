@@ -1,4 +1,5 @@
 import { gql, useQuery } from '@apollo/client'
+import DeployFailureOutput from './DeployFailureOutput'
 import DetailRows, { type DetailRow } from './DetailRows'
 import { secondsBetween } from '../../lib/deploys.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
@@ -132,6 +133,13 @@ const CanaryDetailsPanel = ({ deploy }: Props) => {
         <hr className="dc-detail-divider" />
 
         <DetailRows rows={rows} />
+
+        {deploy.canaryFailure !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DeployFailureOutput output={deploy.canaryFailure} />
+          </>
+        )}
 
         <hr className="dc-detail-divider" />
 

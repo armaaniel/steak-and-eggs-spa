@@ -86,9 +86,10 @@ export type Detail =
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
 	| {kind:'deploy'; deploy:Deploy; shippedWith:Deploy | null}
-	| {kind:'rollout'; deploy:Deploy}
-	| {kind:'canary'; deploy:Deploy}
+	| {kind:DeployStage; deploy:Deploy}
 	| IngesterDetail
+
+export type DeployStage = 'scan' | 'test' | 'rollout' | 'canary'
 
 export type DeployStatus = 'held' | 'build_failed' | 'stuck' | 'not_deployed' | 'deployed' | 'live' | 'verified' | 'broken' | 'deploying'
 
@@ -111,6 +112,10 @@ export interface Deploy {
 	testSeconds:number | null
 	buildSeconds:number | null
 	canarySeconds:number | null
+	scanFailure:string | null
+	testFailure:string | null
+	deployFailure:string | null
+	canaryFailure:string | null
 }
 
 export interface DeploySummary {

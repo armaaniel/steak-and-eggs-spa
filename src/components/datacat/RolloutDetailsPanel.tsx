@@ -1,3 +1,4 @@
+import DeployFailureOutput from './DeployFailureOutput'
 import DetailRows, { type DetailRow } from './DetailRows'
 import { REPO_URL, secondsBetween } from '../../lib/deploys.ts'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
@@ -83,6 +84,13 @@ const RolloutDetailsPanel = ({ deploy }: Props) => {
         <hr className="dc-detail-divider" />
 
         <DetailRows rows={times} />
+
+        {deploy.deployFailure !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DeployFailureOutput output={deploy.deployFailure} />
+          </>
+        )}
       </div>
     </div>
   )
