@@ -1,6 +1,8 @@
 import DeployFailureOutput from './DeployFailureOutput'
+import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
-import { REPO_URL, RESULT_LABELS } from '../../lib/deploys.ts'
+import useDeployDetails from '../../hooks/useDeployDetails.ts'
+import { REPO_URL, RESULT_LABELS, shownSteps } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
 import type { Deploy } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -27,12 +29,18 @@ const RESULT_SWATCHES: Record<string, string> = {
   cancelled: 'warn',
 }
 
-const EMPTY_OUTPUT = 'No output was recorded for this job. GitHub deletes job logs after 90 days, so older pushes have none.'
+const EXPIRED_OUTPUT = 'No output was recorded for this job. GitHub deletes job logs after 90 days, so older pushes have none.'
+const UNRECORDED_OUTPUT = 'What a passing job printed is kept from Dec 10 on.'
 
 const CheckDetailsPanel = ({ deploy, stage }: Props) => {
   const result = stage === 'scan' ? deploy.scanResult : deploy.testResult
   const seconds = stage === 'scan' ? deploy.scanSeconds : deploy.testSeconds
   const note = result === null ? undefined : CHECK_NOTES[stage][result]
+  const { details, loading } = useDeployDetails(deploy.sha)
+  const job = details?.jobs.find((candidate) => candidate.stage === stage) ?? null
+  const failure = stage === 'scan' ? deploy.scanFailure : deploy.testFailure
+  const summary = stage === 'scan' ? details?.scanSummary : details?.testSummary
+  const output = failure ?? summary ?? null
 
   const rows: DetailRow[] = []
 
@@ -40,7 +48,7 @@ const CheckDetailsPanel = ({ deploy, stage }: Props) => {
     rows.push({ label: 'Took', value: toDuration(seconds) })
   }
 
-  if (deploy.runId !== null) {
+  if (deploy.runId !== null && job === null) {
     rows.push({ label: 'CI run', value: <a className="dp-link" href={`${REPO_URL}/actions/runs/${deploy.runId}`} target="_blank" rel="noreferrer">GitHub Actions</a> })
   }
 
@@ -59,9 +67,20 @@ const CheckDetailsPanel = ({ deploy, stage }: Props) => {
 
         <DetailRows rows={rows} />
 
+        {job !== null && deploy.runId !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DeploySteps runId={deploy.runId} job={job} steps={shownSteps(job.steps)} />
+          </>
+        )}
+
         <hr className="dc-detail-divider" />
 
-        <DeployFailureOutput output={stage === 'scan' ? deploy.scanFailure : deploy.testFailure} emptyMessage={EMPTY_OUTPUT} />
+        {loading && output === null ? (
+          <p className="dc-detail-muted">Loading the job's output</p>
+        ) : (
+          <DeployFailureOutput output={output} emptyMessage={result === 'success' ? UNRECORDED_OUTPUT : EXPIRED_OUTPUT} />
+        )}
       </div>
     </div>
   )

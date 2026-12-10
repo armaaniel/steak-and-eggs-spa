@@ -308,3 +308,42 @@ button.dp-step {
 	white-space:pre-wrap;
 	overflow-wrap:anywhere;
 }
+
+.dp-steps {
+	display:flex;
+	flex-direction:column;
+	row-gap:0.5rem;
+}
+
+.dp-steps-label {
+	font-size:12px;
+	color:var(--dc-text-muted);
+}
+
+.dp-step-list {
+	display:flex;
+	flex-direction:column;
+	row-gap:0.4rem;
+	margin:0;
+	padding:0;
+	list-style:none;
+}
+
+.dp-step-row {
+	display:flex;
+	justify-content:space-between;
+	align-items:baseline;
+	column-gap:1rem;
+}
+
+.dp-step-row-time {
+	flex-shrink:0;
+	font-size:12px;
+	color:var(--dc-text-muted);
+	font-variant-numeric:tabular-nums;
+	white-space:nowrap;
+}
+
+.dp-step-row-time.fail {
+	color:var(--dc-series-2);
+}

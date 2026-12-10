@@ -1,4 +1,4 @@
-import type { Deploy, DeployStatus } from './types.ts'
+import type { Deploy, DeployJob, DeployStatus, DeployStep } from './types.ts'
 
 export const REPO_URL = 'https://github.com/armaaniel/steak-and-eggs'
 
@@ -32,6 +32,26 @@ export const RESULT_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
   skipped: 'Skipped',
 }
+
+export const CANARY_STEP = 'Run the canary against the new version'
+
+const STEP_LABELS: Record<string, string> = {
+  'Checkout code': 'Check out the code',
+  'Run actions/checkout@v4': 'Check out the code',
+  'Set up Ruby': 'Install Ruby and the gems',
+  'Initialize containers': 'Start Postgres and Redis',
+  'Scan for security vulnerabilities': 'Run Brakeman',
+  'Run tests': 'Prepare the database and run the tests',
+  'Run aws-actions/configure-aws-credentials@v4': 'Sign in to AWS',
+  'Run aws-actions/amazon-ecr-login@v2': 'Sign in to the image registry',
+  'Run docker/setup-buildx-action@v3': 'Set up Docker',
+  'Build and push': 'Build and push the image',
+  'Ask ECS to deploy': 'Ask ECS to deploy',
+  'Wait until the new version has replaced the old one': 'Wait for the new version to replace the old one',
+  [CANARY_STEP]: 'Run the canary',
+}
+
+const HOUSEKEEPING_STEPS = ['Set up job', 'Complete job', 'Stop containers']
 
 const SHIPPED: DeployStatus[] = ['deployed', 'live', 'verified', 'broken']
 const FAILED_ROLLOUTS: DeployStatus[] = ['build_failed', 'stuck']
@@ -85,4 +105,18 @@ export function findShippedWith(deploys: Deploy[], deploy: Deploy) {
   const later = deploys.filter((candidate) => isShipped(candidate) && candidate.pushedAt !== null && Date.parse(candidate.pushedAt) > pushedAt)
 
   return later.sort((a, b) => Date.parse(a.pushedAt as string) - Date.parse(b.pushedAt as string))[0] ?? null
+}
+
+export function shownSteps(steps: DeployStep[]) {
+  return steps.filter((step) => !HOUSEKEEPING_STEPS.includes(step.name) && !step.name.startsWith('Post '))
+}
+
+export function stepLabel(name: string) {
+  return STEP_LABELS[name] ?? name
+}
+
+export function jobUrl(runId: string, job: DeployJob, step?: DeployStep) {
+  const url = `${REPO_URL}/actions/runs/${runId}/job/${job.id}`
+
+  return step ? `${url}#step:${step.number}:1` : url
 }

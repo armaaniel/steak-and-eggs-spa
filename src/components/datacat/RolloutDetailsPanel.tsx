@@ -1,6 +1,8 @@
 import DeployFailureOutput from './DeployFailureOutput'
+import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
-import { REPO_URL, secondsBetween } from '../../lib/deploys.ts'
+import useDeployDetails from '../../hooks/useDeployDetails.ts'
+import { CANARY_STEP, REPO_URL, secondsBetween, shownSteps } from '../../lib/deploys.ts'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -55,6 +57,8 @@ function phaseRows(deploy: Deploy): DetailRow[] {
 
 const RolloutDetailsPanel = ({ deploy }: Props) => {
   const verdict = describeRollout(deploy)
+  const { details } = useDeployDetails(deploy.sha)
+  const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
 
   const times: DetailRow[] = [
     { label: 'ECS asked', value: describeTime(deploy.deployStartedAt) },
@@ -62,7 +66,7 @@ const RolloutDetailsPanel = ({ deploy }: Props) => {
     { label: 'Rollout finished', value: describeTime(deploy.liveAt) },
   ]
 
-  if (deploy.runId !== null) {
+  if (deploy.runId !== null && job === null) {
     times.push({ label: 'CI run', value: <a className="dp-link" href={`${REPO_URL}/actions/runs/${deploy.runId}`} target="_blank" rel="noreferrer">GitHub Actions</a> })
   }
 
@@ -84,6 +88,13 @@ const RolloutDetailsPanel = ({ deploy }: Props) => {
         <hr className="dc-detail-divider" />
 
         <DetailRows rows={times} />
+
+        {job !== null && deploy.runId !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DeploySteps runId={deploy.runId} job={job} steps={shownSteps(job.steps).filter((step) => step.name !== CANARY_STEP)} />
+          </>
+        )}
 
         {deploy.deployFailure !== null && (
           <>

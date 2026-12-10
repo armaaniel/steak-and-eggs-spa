@@ -117,6 +117,29 @@ export interface Deploy {
 	canaryFailure:string | null
 }
 
+export interface DeployStep {
+	number:number
+	name:string
+	conclusion:string | null
+	seconds:number | null
+}
+
+export interface DeployJob {
+	stage:'scan' | 'test' | 'deploy'
+	id:string
+	conclusion:string | null
+	queuedSeconds:number | null
+	seconds:number | null
+	steps:DeployStep[]
+}
+
+export interface DeployDetails {
+	sha:string
+	scanSummary:string | null
+	testSummary:string | null
+	jobs:DeployJob[]
+}
+
 export interface DeploySummary {
 	since:string | null
 	pushes:number

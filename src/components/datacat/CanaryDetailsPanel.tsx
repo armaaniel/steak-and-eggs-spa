@@ -1,7 +1,9 @@
 import { gql, useQuery } from '@apollo/client'
 import DeployFailureOutput from './DeployFailureOutput'
+import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
-import { secondsBetween } from '../../lib/deploys.ts'
+import useDeployDetails from '../../hooks/useDeployDetails.ts'
+import { CANARY_STEP, secondsBetween } from '../../lib/deploys.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -93,6 +95,9 @@ const CanaryDetailsPanel = ({ deploy }: Props) => {
   })
 
   const verdict = describeCanary(deploy)
+  const { details } = useDeployDetails(deploy.sha)
+  const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
+  const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
   const traces = data?.syntheticRunTraces || []
   const serverErrors = traces.filter((trace) => trace.status >= 500).length
   const startedAt = traces[0]?.createdAt ?? null
@@ -133,6 +138,13 @@ const CanaryDetailsPanel = ({ deploy }: Props) => {
         <hr className="dc-detail-divider" />
 
         <DetailRows rows={rows} />
+
+        {job !== null && deploy.runId !== null && canarySteps.length > 0 && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DeploySteps runId={deploy.runId} job={job} steps={canarySteps} showWait={false} />
+          </>
+        )}
 
         {deploy.canaryFailure !== null && (
           <>
