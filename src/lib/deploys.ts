@@ -50,6 +50,14 @@ export function isShipped(deploy: Deploy) {
   return SHIPPED.includes(deploy.status)
 }
 
+export function toSegmentKey(deploy: Deploy) {
+  if (isShipped(deploy)) {
+    return 'shipped'
+  }
+
+  return deploy.status === 'held' ? 'held' : 'failed'
+}
+
 export function secondsBetween(from: string | null, to: string | null) {
   if (from === null || to === null) {
     return null

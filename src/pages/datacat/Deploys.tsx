@@ -6,7 +6,7 @@ import DeploysChart from '../../components/datacat/DeploysChart'
 import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
-import { STATUS_LABELS, findShippedWith, secondsBetween, shortSha, weekStart } from '../../lib/deploys.ts'
+import { STATUS_LABELS, findShippedWith, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Column, Deploy, DeploySummary, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
@@ -53,6 +53,12 @@ type DeployRow = Deploy & { id: string }
 
 const RECORDS_PER_PAGE = 12
 
+const SEGMENT_TITLES: Record<string, string> = {
+  shipped: 'Pushes that deployed',
+  held: 'Pushes held back by CI',
+  failed: "Pushes that didn't deploy",
+}
+
 function toDay(at: string | null) {
   return at === null ? '-' : new Date(at).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })
 }
@@ -67,6 +73,7 @@ const Deploys = () => {
   const [yLabelWidth, setYLabelWidth] = useState(0)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
   const [drawerWeek, setDrawerWeek] = useState<number | null>(null)
+  const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
 
   if (selectedWeek !== null && selectedWeek !== drawerWeek) {
@@ -84,6 +91,7 @@ const Deploys = () => {
 
   const rows: DeployRow[] = deploys
     .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
+    .filter((deploy) => isolatedKey === null || toSegmentKey(deploy) === isolatedKey)
     .map((deploy) => ({ ...deploy, id: deploy.sha }))
 
   const selectedRow = rows.find((row) => row.sha === selectedSha) ?? null
@@ -148,11 +156,13 @@ const Deploys = () => {
       return null
     }
 
+    const kind = isolatedKey === null ? 'Pushes' : SEGMENT_TITLES[isolatedKey]
+
     return (
       <div className={`uptime-drawer ${selectedWeek === null ? 'closed' : ''}`}>
         <div className="positions-container loaded dp-card dp-pushes">
-          <p className="uptime-runs-title">Pushes in the week of {toDay(new Date(drawerWeek).toISOString())}</p>
-          <TraceTable key={drawerWeek} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={openDeploy} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="No pushes that week" />
+          <p className="uptime-runs-title">{kind} in the week of {toDay(new Date(drawerWeek).toISOString())}</p>
+          <TraceTable key={`${drawerWeek}-${isolatedKey}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={openDeploy} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="None that week" />
         </div>
       </div>
     )
@@ -214,6 +224,8 @@ const Deploys = () => {
           selectedWeek={selectedWeek}
           selectWeek={setSelectedWeek}
           clearWeek={() => setSelectedWeek(null)}
+          isolatedKey={isolatedKey}
+          isolate={setIsolatedKey}
         />
         {summary && summary.pushes > 0 && (
           <p className="dc-detail-muted dp-footnote">

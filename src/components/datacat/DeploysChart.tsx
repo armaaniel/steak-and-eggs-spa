@@ -1,6 +1,6 @@
 import BucketBarChart from './BucketBarChart'
 import type { BarSeries, ChartBar, Hover } from './bucketChart'
-import { isShipped, weekStart } from '../../lib/deploys.ts'
+import { toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import type { Deploy } from '../../lib/types.ts'
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   selectedWeek: number | null
   selectWeek: (start: number) => void
   clearWeek: () => void
+  isolatedKey: string | null
+  isolate: (key: string | null) => void
 }
 
 const DEPLOY_SERIES: BarSeries[] = [
@@ -19,14 +21,6 @@ const DEPLOY_SERIES: BarSeries[] = [
   { key: 'held', label: 'held back by CI', color: 'var(--dc-status-warn)', minHeight: 2.5 },
   { key: 'failed', label: "didn't deploy", color: 'var(--dc-series-2)', minHeight: 2.5 },
 ]
-
-function toSegmentKey(deploy: Deploy) {
-  if (isShipped(deploy)) {
-    return 'shipped'
-  }
-
-  return deploy.status === 'held' ? 'held' : 'failed'
-}
 
 function toWeekBars(deploys: Deploy[]): ChartBar[] {
   const counts = new Map<number, Record<string, number>>()
@@ -62,7 +56,7 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
   return bars
 }
 
-const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek }: Props) => {
+const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKey, isolate }: Props) => {
   const bars = toWeekBars(deploys)
   const selectedIndex = selectedWeek === null ? null : bars.findIndex((bar) => bar.start === selectedWeek)
 
@@ -93,7 +87,8 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
       tooltipKeys={['shipped']}
       tooltipKeysWhenAboveZero={['held', 'failed']}
       pinSelected
-      isolateSeries
+      isolatedKey={isolatedKey}
+      isolate={isolate}
     />
   )
 }

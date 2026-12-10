@@ -22,7 +22,8 @@ interface Props {
   tooltipKeys?: string[]
   tooltipKeysWhenAboveZero?: string[]
   pinSelected?: boolean
-  isolateSeries?: boolean
+  isolatedKey?: string | null
+  isolate?: (key: string | null) => void
 }
 
 const Y_LABEL_COUNT = 4
@@ -66,10 +67,9 @@ function findActiveBar(bars: ChartBar[], hover: Hover | null) {
   return bars[hover.index] ?? null
 }
 
-const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolateSeries = false }: Props) => {
+const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolatedKey = null, isolate }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
-  const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
 
   const visibleSeries = isolatedKey === null ? series : series.filter((barSeries) => barSeries.key === isolatedKey)
 
@@ -311,10 +311,6 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
     return bar.segments[barSeries.key] ?? 0
   }
 
-  function isolate(key: string) {
-    setIsolatedKey(isolatedKey === key ? null : key)
-  }
-
   function renderLegendEntry(barSeries: BarSeries) {
     const off = isolatedKey !== null && isolatedKey !== barSeries.key
 
@@ -326,12 +322,12 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
       </>
     )
 
-    if (!isolateSeries) {
+    if (isolate === undefined) {
       return <span key={barSeries.key}>{contents}</span>
     }
 
     return (
-      <button key={barSeries.key} type="button" className={off ? 'off' : ''} aria-pressed={isolatedKey === barSeries.key} onClick={() => isolate(barSeries.key)}>
+      <button key={barSeries.key} type="button" className={off ? 'off' : ''} aria-pressed={isolatedKey === barSeries.key} onClick={() => isolate(isolatedKey === barSeries.key ? null : barSeries.key)}>
         {contents}
       </button>
     )
