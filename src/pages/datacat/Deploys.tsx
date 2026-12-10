@@ -105,12 +105,13 @@ const Deploys = () => {
     setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
   }
 
-  function choose(deploy: Deploy) {
-    if (deploy.sha !== selectedSha) {
-      setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
+  function choose(deploy: Deploy, shown: Deploy) {
+    if (deploy.sha === shown.sha) {
+      setPickerOpen(false)
+      return
     }
 
-    setPickerOpen(false)
+    setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
   }
 
   function closeOnEscape(event: KeyboardEvent<HTMLDivElement>) {
@@ -123,7 +124,7 @@ const Deploys = () => {
     const selected = deploy.sha === shown.sha
 
     return (
-      <button key={deploy.sha} type="button" className={`as-row dp-push ${selected ? 'selected' : ''}`} onClick={() => choose(deploy)} aria-current={selected ? 'true' : undefined}>
+      <button key={deploy.sha} type="button" className={`as-row dp-push ${selected ? 'selected' : ''}`} onClick={() => choose(deploy, shown)} aria-current={selected ? 'true' : undefined}>
         <span className="as-cell dp-push-muted">{deploy.pushedAt ? toBucketLabel(deploy.pushedAt) : '-'}</span>
         <span className="as-cell dp-sha">{shortSha(deploy.sha)}</span>
         <span className="as-cell dp-push-message">{deploy.message ?? '-'}</span>
