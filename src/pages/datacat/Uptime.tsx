@@ -9,7 +9,7 @@ import type { DatacatRange } from '../../hooks/useDatacatRange'
 import { toBucketLabel } from '../../lib/utils.ts'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import '../../stylesheets/datacat/uptime.css'
-import type { SyntheticBucket, SyntheticRun, OutletContextType, Trace, CanarySlo, JobSummary } from '../../lib/types.ts'
+import type { SyntheticBucket, SyntheticRun, OutletContextType, Trace, CanarySlo, JobSummary, LivePriceCheck } from '../../lib/types.ts'
 
 const GET_BUCKETS = gql`
   query getSyntheticBuckets($range: String!) {
@@ -74,6 +74,8 @@ function Uptime() {
   const selectTrace = (trace: Trace) => setDetail({ kind: 'trace', trace })
   const selectedJob = detail?.kind === 'job' ? detail.name : null
   const selectJob = (job: JobSummary) => setDetail(selectedJob === job.name ? null : { kind: 'job', name: job.name, label: job.label })
+  const selectedLivePrice = detail?.kind === 'livePrice' ? detail.runId : null
+  const selectLivePrice = (run: SyntheticRun, check: LivePriceCheck) => setDetail({ kind: 'livePrice', runId: run.runId, result: run.result, check })
 
   const [picked, setPicked] = useState<{ range: DatacatRange; bucket: SyntheticBucket } | null>(null)
   const selectedBucket = picked?.range === range ? picked.bucket : null
@@ -168,7 +170,18 @@ function Uptime() {
   const hasFailedRun = runs.some((run) => run.result === 'fail')
 
   function renderRun(run: SyntheticRun) {
-    return <SyntheticRunRow key={run.runId} run={run} isOpen={openRunIds.includes(run.runId)} toggleOpen={() => toggleRun(run.runId)} selectedTrace={selectedTrace} setSelectedTrace={selectTrace} />
+    return (
+      <SyntheticRunRow
+        key={run.runId}
+        run={run}
+        isOpen={openRunIds.includes(run.runId)}
+        toggleOpen={() => toggleRun(run.runId)}
+        selectedTrace={selectedTrace}
+        setSelectedTrace={selectTrace}
+        livePriceSelected={selectedLivePrice === run.runId}
+        selectLivePrice={(check) => selectLivePrice(run, check)}
+      />
+    )
   }
 
   function renderRunGroup(group: (typeof RUN_GROUPS)[number]) {

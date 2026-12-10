@@ -12,6 +12,7 @@ import JobDetailsPanel from '../../components/datacat/JobDetailsPanel'
 import CheckDetailsPanel from '../../components/datacat/CheckDetailsPanel'
 import RolloutDetailsPanel from '../../components/datacat/RolloutDetailsPanel'
 import CanaryDetailsPanel from '../../components/datacat/CanaryDetailsPanel'
+import LivePriceDetailsPanel from '../../components/datacat/LivePriceDetailsPanel'
 import StatsPanel from '../../components/datacat/StatsPanel'
 import SidebarWidthToggle from '../../components/datacat/SidebarWidthToggle'
 import useEndpoint from '../../hooks/useEndpoint'
@@ -51,6 +52,8 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
       return <RolloutDetailsPanel deploy={detail.deploy} context={detail.context} />
     case 'canary':
       return <CanaryDetailsPanel key={detail.deploy.sha} deploy={detail.deploy} context={detail.context} />
+    case 'livePrice':
+      return <LivePriceDetailsPanel runId={detail.runId} result={detail.result} check={detail.check} />
     case 'boot':
     case 'connection':
       return <IngesterDetailsPanel detail={detail} />
@@ -71,6 +74,8 @@ function detailTitle(detail: Detail) {
       return `Deploy ${detail.deploy.sha.slice(0, 7)}`
     case 'canary':
       return `Canary ${detail.deploy.sha.slice(0, 7)}`
+    case 'livePrice':
+      return 'Live price check'
     default:
       return 'Details'
   }

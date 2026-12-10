@@ -1,7 +1,8 @@
 import { gql, useQuery } from '@apollo/client'
 import { useState } from 'react'
 import { toShortTime } from '../../lib/utils.ts'
-import type { SyntheticRun, Trace } from '../../lib/types.ts'
+import { LIVE_PRICE_ENDPOINT, describeLivePrice, splitAtLivePrice } from '../../lib/livePrice.ts'
+import type { LivePriceCheck, SyntheticRun, Trace } from '../../lib/types.ts'
 
 const GET_RUN_TRACES = gql`
   query getSyntheticRunTraces($runId: ID!) {
@@ -17,11 +18,16 @@ const GET_RUN_TRACES = gql`
       errorLocation
       sentryEventId
     }
+    livePriceCheck(runId: $runId) {
+      publishedAt
+      roundTripMs
+    }
   }
 `
 
 interface TracesData {
   syntheticRunTraces: Trace[]
+  livePriceCheck: LivePriceCheck | null
 }
 
 interface Props {
@@ -30,13 +36,15 @@ interface Props {
   toggleOpen: () => void
   selectedTrace: Trace | null
   setSelectedTrace: (trace: Trace) => void
+  livePriceSelected: boolean
+  selectLivePrice: (check: LivePriceCheck) => void
 }
 
 function renderPlaceholderRequest(_: unknown, index: number) {
   return <div key={index} className="uptime-request" aria-hidden="true">&nbsp;</div>
 }
 
-const SyntheticRunRow = ({ run, isOpen, toggleOpen, selectedTrace, setSelectedTrace }: Props) => {
+const SyntheticRunRow = ({ run, isOpen, toggleOpen, selectedTrace, setSelectedTrace, livePriceSelected, selectLivePrice }: Props) => {
   const [hasOpened, setHasOpened] = useState(isOpen)
 
   if (isOpen && !hasOpened) {
@@ -53,6 +61,34 @@ const SyntheticRunRow = ({ run, isOpen, toggleOpen, selectedTrace, setSelectedTr
   })
 
   const traces = data?.syntheticRunTraces || []
+  const check = data?.livePriceCheck ?? null
+  const [before, after] = splitAtLivePrice(traces, check)
+
+  function renderTrace(trace: Trace) {
+    return (
+      <button key={trace.id} type="button" className={`uptime-request ${selectedTrace?.id === trace.id ? 'selected' : ''}`} onClick={() => setSelectedTrace(trace)}>
+        <span className={`uptime-swatch ${trace.status >= 500 ? 'critical' : 'good'}`} />
+        <span className="uptime-request-status">{trace.status}</span>
+        <span className="uptime-request-endpoint">{trace.endpoint}</span>
+        <span className="uptime-run-time">{new Date(trace.createdAt).toLocaleTimeString()}</span>
+        <span>{trace.duration?.toFixed(0)} ms</span>
+      </button>
+    )
+  }
+
+  function renderLivePrice(check: LivePriceCheck) {
+    const verdict = describeLivePrice(check, run.result)
+
+    return (
+      <button key="live-price" type="button" className={`uptime-request ${livePriceSelected ? 'selected' : ''}`} onClick={() => selectLivePrice(check)}>
+        <span className={`uptime-swatch ${verdict.swatch}`} />
+        <span className="uptime-request-status">WS</span>
+        <span className="uptime-request-endpoint">{LIVE_PRICE_ENDPOINT}</span>
+        <span className="uptime-run-time">{new Date(check.publishedAt).toLocaleTimeString()}</span>
+        <span>{verdict.took}</span>
+      </button>
+    )
+  }
 
   return (
     <div className="uptime-run">
@@ -79,15 +115,11 @@ const SyntheticRunRow = ({ run, isOpen, toggleOpen, selectedTrace, setSelectedTr
             ) : loading ? (
               Array.from({ length: run.requestCount }, renderPlaceholderRequest)
             ) : (
-              traces.map((trace) => (
-                <button key={trace.id} type="button" className={`uptime-request ${selectedTrace?.id === trace.id ? 'selected' : ''}`} onClick={() => setSelectedTrace(trace)}>
-                  <span className={`uptime-swatch ${trace.status >= 500 ? 'critical' : 'good'}`} />
-                  <span className="uptime-request-status">{trace.status}</span>
-                  <span className="uptime-request-endpoint">{trace.endpoint}</span>
-                  <span className="uptime-run-time">{new Date(trace.createdAt).toLocaleTimeString()}</span>
-                  <span>{trace.duration?.toFixed(0)} ms</span>
-                </button>
-              ))
+              <>
+                {before.map(renderTrace)}
+                {check !== null && renderLivePrice(check)}
+                {after.map(renderTrace)}
+              </>
             )}
           </div>
         </div>

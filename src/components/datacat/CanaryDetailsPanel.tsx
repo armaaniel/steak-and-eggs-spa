@@ -4,8 +4,9 @@ import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
 import { CANARY_STEP, describeShippedWith, secondsBetween } from '../../lib/deploys.ts'
+import { LIVE_PRICE_ENDPOINT, describeLivePrice, splitAtLivePrice } from '../../lib/livePrice.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
-import type { Deploy, DeployContext, Trace } from '../../lib/types.ts'
+import type { Deploy, DeployContext, LivePriceCheck, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
 
 const GET_CANARY_TRACES = gql`
@@ -22,11 +23,16 @@ const GET_CANARY_TRACES = gql`
       errorLocation
       sentryEventId
     }
+    livePriceCheck(runId: $runId) {
+      publishedAt
+      roundTripMs
+    }
   }
 `
 
 interface TracesData {
   syntheticRunTraces: Trace[]
+  livePriceCheck: LivePriceCheck | null
 }
 
 interface Props {
@@ -99,6 +105,30 @@ function renderTrace(trace: Trace) {
   )
 }
 
+function describeLivePriceNote(check: LivePriceCheck, result: Deploy['canaryResult']) {
+  if (check.roundTripMs !== null || result === 'pass') {
+    return "A test price Rails published through Redis, received on the canary's own socket"
+  }
+
+  return result === 'fail' ? 'Rails published it, and the canary never reported it arriving' : 'Rails published it, and the run never reported a verdict'
+}
+
+function renderLivePrice(check: LivePriceCheck, result: Deploy['canaryResult']) {
+  const verdict = describeLivePrice(check, result)
+
+  return (
+    <div key="live-price" className="dp-request">
+      <span className="dp-request-line">
+        <span className={`uptime-swatch ${verdict.swatch}`} />
+        <span className="uptime-request-status">WS</span>
+        <span className="uptime-request-endpoint">{LIVE_PRICE_ENDPOINT}</span>
+        <span className="dc-detail-muted">{verdict.took}</span>
+      </span>
+      <span className="dc-detail-muted dp-request-note">{describeLivePriceNote(check, result)}</span>
+    </div>
+  )
+}
+
 const CanaryDetailsPanel = ({ deploy, context }: Props) => {
   const { loading, error, data } = useQuery<TracesData>(GET_CANARY_TRACES, {
     variables: { runId: deploy.canaryRunId },
@@ -111,6 +141,8 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
   const traces = data?.syntheticRunTraces || []
+  const check = data?.livePriceCheck ?? null
+  const [before, after] = splitAtLivePrice(traces, check)
   const serverErrors = traces.filter((trace) => trace.status >= 500).length
   const startedAt = traces[0]?.createdAt ?? null
 
@@ -133,7 +165,13 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
       return <p className="dc-detail-muted">No requests were recorded for this run</p>
     }
 
-    return <div className="dp-requests">{traces.map(renderTrace)}</div>
+    return (
+      <div className="dp-requests">
+        {before.map(renderTrace)}
+        {check !== null && renderLivePrice(check, deploy.canaryResult)}
+        {after.map(renderTrace)}
+      </div>
+    )
   }
 
   return (

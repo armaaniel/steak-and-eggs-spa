@@ -281,7 +281,8 @@ button.dp-step {
 	overflow-wrap:anywhere;
 }
 
-.dp-request-error {
+.dp-request-error,
+.dp-request-note {
 	padding-left:calc(10px + 0.75rem);
 	font-size:12px;
 	overflow-wrap:anywhere;

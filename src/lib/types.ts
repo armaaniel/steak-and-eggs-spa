@@ -86,6 +86,7 @@ export type Detail =
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
 	| {kind:DeployStage; deploy:Deploy; context:DeployContext}
+	| {kind:'livePrice'; runId:string; result:SyntheticRun['result']; check:LivePriceCheck}
 	| IngesterDetail
 
 export type DeployStage = 'scan' | 'test' | 'rollout' | 'canary'
@@ -264,6 +265,11 @@ export interface SyntheticRun {
   requestCount: number
   failures: number
   result: 'pass' | 'fail' | null
+}
+
+export interface LivePriceCheck {
+  publishedAt: string
+  roundTripMs: number | null
 }
 
 export type Prices = {[symbol:string]:number}
