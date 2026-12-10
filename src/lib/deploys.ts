@@ -39,7 +39,7 @@ export const CANARY_STEP = 'Run the canary against the new version'
 const STEP_LABELS: Record<string, string> = {
   'Checkout code': 'Check out the code',
   'Run actions/checkout@v4': 'Check out the code',
-  'Set up Ruby': 'Install Ruby and the gems',
+  'Set up Ruby': 'Install Ruby + gems',
   'Initialize containers': 'Start Postgres and Redis',
   'Scan for security vulnerabilities': 'Run Brakeman',
   'Run tests': 'Prepare the database and run the tests',
