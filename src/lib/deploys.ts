@@ -34,7 +34,8 @@ export const RESULT_LABELS: Record<string, string> = {
 }
 
 const SHIPPED: DeployStatus[] = ['deployed', 'live', 'verified', 'broken']
-const FAILED_ROLLOUTS: DeployStatus[] = ['build_failed', 'stuck', 'not_deployed']
+const FAILED_ROLLOUTS: DeployStatus[] = ['build_failed', 'stuck']
+const SHIPPED_LATER: DeployStatus[] = ['held', 'not_deployed']
 
 export function weekStart(time: number) {
   const date = new Date(time)
@@ -76,7 +77,7 @@ export function secondsBetween(from: string | null, to: string | null) {
 }
 
 export function findShippedWith(deploys: Deploy[], deploy: Deploy) {
-  if (deploy.status !== 'held' || deploy.pushedAt === null) {
+  if (!SHIPPED_LATER.includes(deploy.status) || deploy.pushedAt === null) {
     return null
   }
 

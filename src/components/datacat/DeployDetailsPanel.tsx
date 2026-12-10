@@ -13,7 +13,7 @@ const STATUS_NOTES: Partial<Record<Deploy['status'], string>> = {
   held: "CI failed, so this push never deployed. Its code shipped with the next push that passed.",
   build_failed: 'CI passed, but the deploy job failed before ECS was asked.',
   stuck: "ECS was asked, but the old task was never replaced within 10 minutes. The old version kept serving.",
-  not_deployed: 'CI passed, but the deploy job was cancelled or skipped.',
+  not_deployed: 'CI passed, but its deploy was cancelled, usually because a newer push queued behind it. Its code shipped with the next deploy.',
   deployed: 'Recorded before rollouts were timed, so only the push and CI are known.',
   live: 'The rollout finished, but no canary result was recorded.',
   broken: 'The canary failed right after the rollout, so this version was live and not working.',
