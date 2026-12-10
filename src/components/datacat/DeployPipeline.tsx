@@ -103,11 +103,6 @@ function canaryOutcome(deploy: Deploy): Outcome {
 }
 
 const REACHED: StepState[] = ['ok', 'fail', 'pending']
-const FAILED_RESULTS = ['failure', 'cancelled']
-
-function failed(result: string | null) {
-  return result !== null && FAILED_RESULTS.includes(result)
-}
 
 function edgeClass(into: Outcome) {
   const reached = REACHED.includes(into.state)
@@ -120,14 +115,12 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
   const test = ciOutcome(deploy.testResult, deploy, deploy.testSeconds)
   const rollout = deployOutcome(deploy)
   const canary = canaryOutcome(deploy)
-  const scanStage: DeployStage | null = failed(deploy.scanResult) ? 'scan' : null
-  const testStage: DeployStage | null = failed(deploy.testResult) ? 'test' : null
-  const rolloutStage: DeployStage | null = deploy.deployStartedAt !== null || deploy.buildSeconds !== null ? 'rollout' : null
-  const canaryStage: DeployStage | null = deploy.canaryRunId !== null ? 'canary' : null
 
-  function renderStep(area: string, name: string, command: string, outcome: Outcome, stage: DeployStage | null = null) {
-    const content = (
-      <>
+  function renderStep(area: string, name: string, command: string, outcome: Outcome, stage: DeployStage) {
+    const opened = stage === openedStage
+
+    return (
+      <button type="button" className={`dp-step clickable ${opened ? 'opened' : ''}`} style={{ gridArea: area }} onClick={() => openStage(stage)} aria-pressed={opened}>
         <span className="dp-step-head">
           <span className="dp-step-name">{name}</span>
           <span className={`dp-step-value ${outcome.state}`}>{outcome.value}</span>
@@ -144,22 +137,6 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
           {outcome.detail && <span className="dp-step-detail">{outcome.detail}</span>}
           {outcome.seconds != null && <span className="dp-step-time">{toDuration(outcome.seconds)}</span>}
         </span>
-      </>
-    )
-
-    if (stage === null) {
-      return (
-        <div className="dp-step" style={{ gridArea: area }}>
-          {content}
-        </div>
-      )
-    }
-
-    const opened = stage === openedStage
-
-    return (
-      <button type="button" className={`dp-step clickable ${opened ? 'opened' : ''}`} style={{ gridArea: area }} onClick={() => openStage(stage)} aria-pressed={opened}>
-        {content}
       </button>
     )
   }
@@ -167,8 +144,8 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
   return (
     <div className="dp-pipeline-scroll">
       <div className="dp-pipeline" style={GRID}>
-        {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager', scan, scanStage)}
-        {renderStep('test', 'Test', 'bundle exec rspec', test, testStage)}
+        {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager --show-ignored', scan, 'scan')}
+        {renderStep('test', 'Test', 'bundle exec rspec --profile 5', test, 'test')}
 
         <svg className="dp-edges" style={{ gridArea: 'join' }} width={GAP} height={BRANCH_HEIGHT} aria-hidden="true">
           <path className={edgeClass(rollout)} d={LINE} />
@@ -178,7 +155,7 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
           <circle className="dp-port" cx="0" cy={BOTTOM} r={PORT} />
         </svg>
 
-        {renderStep('deploy', 'Deploy', 'aws ecs wait services-stable', rollout, rolloutStage)}
+        {renderStep('deploy', 'Deploy', 'aws ecs wait services-stable', rollout, 'rollout')}
 
         <svg className="dp-edges" style={{ gridArea: 'wire' }} width={GAP} height={STEP_HEIGHT} aria-hidden="true">
           <path className={edgeClass(canary)} d={LINE} />
@@ -186,7 +163,7 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
           <circle className="dp-port" cx="0" cy={TOP} r={PORT} />
         </svg>
 
-        {renderStep('canary', 'Canary', 'k6 run k6/canary.js', canary, canaryStage)}
+        {renderStep('canary', 'Canary', 'k6 run k6/canary.js', canary, 'canary')}
       </div>
     </div>
   )

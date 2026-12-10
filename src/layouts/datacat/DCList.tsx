@@ -9,7 +9,6 @@ import TraceDetailsPanel from '../../components/datacat/TraceDetailsPanel'
 import IngesterDetailsPanel from '../../components/datacat/IngesterDetailsPanel'
 import DependencyDetailsPanel from '../../components/datacat/DependencyDetailsPanel'
 import JobDetailsPanel from '../../components/datacat/JobDetailsPanel'
-import DeployDetailsPanel from '../../components/datacat/DeployDetailsPanel'
 import CheckDetailsPanel from '../../components/datacat/CheckDetailsPanel'
 import RolloutDetailsPanel from '../../components/datacat/RolloutDetailsPanel'
 import CanaryDetailsPanel from '../../components/datacat/CanaryDetailsPanel'
@@ -45,8 +44,6 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
       return <DependencyDetailsPanel node={detail.node} />
     case 'job':
       return <JobDetailsPanel key={detail.name} name={detail.name} />
-    case 'deploy':
-      return <DeployDetailsPanel deploy={detail.deploy} shippedWith={detail.shippedWith} />
     case 'scan':
     case 'test':
       return <CheckDetailsPanel key={`${detail.kind}-${detail.deploy.sha}`} deploy={detail.deploy} stage={detail.kind} />
@@ -66,8 +63,6 @@ function detailTitle(detail: Detail) {
       return detail.node.title
     case 'job':
       return detail.label
-    case 'deploy':
-      return `Push ${detail.deploy.sha.slice(0, 7)}`
     case 'scan':
       return `Scan ${detail.deploy.sha.slice(0, 7)}`
     case 'test':

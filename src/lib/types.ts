@@ -85,7 +85,6 @@ export type Detail =
 	| {kind:'trace'; trace:Trace}
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
-	| {kind:'deploy'; deploy:Deploy; shippedWith:Deploy | null}
 	| {kind:DeployStage; deploy:Deploy}
 	| IngesterDetail
 

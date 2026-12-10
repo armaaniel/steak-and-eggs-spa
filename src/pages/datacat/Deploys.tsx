@@ -1,12 +1,12 @@
 import { gql, useQuery } from '@apollo/client'
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import DeployPipeline from '../../components/datacat/DeployPipeline'
 import DeploysChart from '../../components/datacat/DeploysChart'
 import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
-import { STATUS_LABELS, findShippedWith, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
+import { REPO_URL, STATUS_LABELS, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Column, Deploy, DeployStage, DeploySummary, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
@@ -81,6 +81,8 @@ const Deploys = () => {
   const [drawerWeek, setDrawerWeek] = useState<number | null>(null)
   const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [selectedSha, setSelectedSha] = useState<string | null>(null)
+  const pipelineRef = useRef<HTMLDivElement>(null)
 
   if (selectedWeek !== null && selectedWeek !== drawerWeek) {
     setDrawerWeek(selectedWeek)
@@ -92,15 +94,16 @@ const Deploys = () => {
   const deploys = data?.deploys || []
   const summary = data?.deploySummary
   const chartLeft = yLabelWidth + Y_LABEL_GAP
-  const selectedSha = detail !== null && 'deploy' in detail ? detail.deploy.sha : null
-  const openedStage = detail !== null && 'deploy' in detail && detail.kind !== 'deploy' ? detail.kind : null
+  const latest = deploys[0] ?? null
+  const shown = deploys.find((deploy) => deploy.sha === selectedSha) ?? latest
+  const openedStage = detail !== null && 'deploy' in detail && detail.deploy.sha === shown?.sha ? detail.kind : null
 
   const rows: DeployRow[] = deploys
     .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
     .filter((deploy) => isolatedKey === null || toSegmentKey(deploy) === isolatedKey)
     .map((deploy) => ({ ...deploy, id: deploy.sha }))
 
-  const selectedRow = rows.find((row) => row.sha === selectedSha) ?? null
+  const selectedRow = rows.find((row) => row.sha === shown?.sha) ?? null
 
   const columns: Column<DeployRow>[] = [
     { key: 'pushedAt', label: 'Pushed', sortable: false, render: (deploy) => (deploy.pushedAt ? toBucketLabel(deploy.pushedAt) : '-') },
@@ -112,21 +115,15 @@ const Deploys = () => {
   ]
 
   function toggleStage(stage: DeployStage, deploy: Deploy) {
-    if (stage === openedStage && deploy.sha === selectedSha) {
-      setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
-      return
-    }
-
-    setDetail({ kind: stage, deploy })
+    setDetail(stage === openedStage ? null : { kind: stage, deploy })
   }
 
-  function openDeploy(deploy: Deploy) {
-    if (detail?.kind === 'deploy' && deploy.sha === selectedSha) {
-      setDetail(null)
-      return
-    }
+  function showPush(deploy: Deploy) {
+    setSelectedSha(deploy.sha)
 
-    setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
+    if (openedStage !== null) {
+      setDetail({ kind: openedStage, deploy })
+    }
   }
 
   function choose(deploy: Deploy, shown: Deploy) {
@@ -135,7 +132,12 @@ const Deploys = () => {
       return
     }
 
-    setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
+    showPush(deploy)
+  }
+
+  function showRow(deploy: Deploy) {
+    showPush(deploy)
+    pipelineRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
   function closeOnEscape(event: KeyboardEvent<HTMLDivElement>) {
@@ -168,33 +170,36 @@ const Deploys = () => {
       <div className={`uptime-drawer ${selectedWeek === null ? 'closed' : ''}`}>
         <div className="positions-container loaded dp-card dp-pushes">
           <p className="uptime-runs-title">{kind} in the week of {toDay(new Date(drawerWeek).toISOString())}</p>
-          <TraceTable key={`${drawerWeek}-${isolatedKey}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={openDeploy} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="None that week" />
+          <TraceTable key={`${drawerWeek}-${isolatedKey}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={showRow} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="None that week" />
         </div>
       </div>
     )
   }
 
   function renderPipeline() {
-    const latest = deploys[0]
-
-    if (!latest) {
+    if (shown === null) {
       return null
     }
 
-    const shown = deploys.find((deploy) => deploy.sha === selectedSha) ?? latest
+    const liveAfter = secondsBetween(shown.pushedAt, shown.liveAt)
 
     return (
-      <div className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
+      <div ref={pipelineRef} className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
         <div onKeyDown={closeOnEscape}>
-          <button type="button" className="dp-latest-head" onClick={() => setPickerOpen(!pickerOpen)} aria-expanded={pickerOpen}>
+          <div className="dp-latest-head">
             <span className="lr-stat-label">{shown === latest ? 'Latest push' : 'Push'}</span>
-            <span className="dp-sha">{shortSha(shown.sha)}</span>
-            <span className="dp-message">{shown.message ?? 'Waiting for CI to report'}</span>
-            {shown.pushedAt && <span className="dc-detail-muted">{toShortTime(shown.pushedAt)}</span>}
-            <span className={`as-chevron dp-chevron ${pickerOpen ? 'open' : ''}`} aria-hidden="true">
-              ›
-            </span>
-          </button>
+            <a className="dp-sha dp-link" href={`${REPO_URL}/commit/${shown.sha}`} target="_blank" rel="noreferrer">
+              {shortSha(shown.sha)}
+            </a>
+            <button type="button" className="dp-latest-toggle" onClick={() => setPickerOpen(!pickerOpen)} aria-expanded={pickerOpen}>
+              <span className="dp-message">{shown.message ?? 'Waiting for CI to report'}</span>
+              {shown.pushedAt && <span className="dc-detail-muted">{toShortTime(shown.pushedAt)}</span>}
+              {liveAfter !== null && <span className="dc-detail-muted">live {toDuration(liveAfter)} later</span>}
+              <span className={`as-chevron dp-chevron ${pickerOpen ? 'open' : ''}`} aria-hidden="true">
+                ›
+              </span>
+            </button>
+          </div>
 
           <div className={`as-collapse ${pickerOpen ? 'open' : ''}`} inert={!pickerOpen}>
             <div className="as-collapse-inner">
