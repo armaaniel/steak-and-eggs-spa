@@ -145,7 +145,7 @@ const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
     <div className="dp-pipeline-scroll">
       <div className="dp-pipeline" style={GRID}>
         {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager --show-ignored', scan, 'scan')}
-        {renderStep('test', 'Test', 'bundle exec rspec --profile 5', test, 'test')}
+        {renderStep('test', 'Test', 'bundle exec rspec', test, 'test')}
 
         <svg className="dp-edges" style={{ gridArea: 'join' }} width={GAP} height={BRANCH_HEIGHT} aria-hidden="true">
           <path className={edgeClass(rollout)} d={LINE} />
