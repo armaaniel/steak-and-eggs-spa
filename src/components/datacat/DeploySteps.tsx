@@ -37,9 +37,6 @@ const DeploySteps = ({ runId, job, steps, showWait = true }: Props) => (
         </li>
       ))}
     </ol>
-    <a className="dp-link" href={jobUrl(runId, job)} target="_blank" rel="noreferrer">
-      Open this job on GitHub
-    </a>
   </div>
 )
 
