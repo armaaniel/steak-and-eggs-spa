@@ -34,6 +34,7 @@ export const RESULT_LABELS: Record<string, string> = {
 }
 
 const SHIPPED: DeployStatus[] = ['deployed', 'live', 'verified', 'broken']
+const FAILED_ROLLOUTS: DeployStatus[] = ['build_failed', 'stuck', 'not_deployed']
 
 export function weekStart(time: number) {
   const date = new Date(time)
@@ -46,16 +47,24 @@ export function shortSha(sha: string) {
   return sha.slice(0, 7)
 }
 
-export function isShipped(deploy: Deploy) {
+function isShipped(deploy: Deploy) {
   return SHIPPED.includes(deploy.status)
 }
 
 export function toSegmentKey(deploy: Deploy) {
-  if (isShipped(deploy)) {
-    return 'shipped'
+  if (deploy.status === 'held') {
+    return deploy.scanResult !== null && deploy.scanResult !== 'success' ? 'scan' : 'test'
   }
 
-  return deploy.status === 'held' ? 'held' : 'failed'
+  if (deploy.status === 'broken') {
+    return 'canary'
+  }
+
+  if (FAILED_ROLLOUTS.includes(deploy.status)) {
+    return 'deploy'
+  }
+
+  return 'shipped'
 }
 
 export function secondsBetween(from: string | null, to: string | null) {

@@ -55,8 +55,10 @@ const RECORDS_PER_PAGE = 12
 
 const SEGMENT_TITLES: Record<string, string> = {
   shipped: 'Pushes that deployed',
-  held: 'Pushes held back by CI',
-  failed: "Pushes that didn't deploy",
+  scan: 'Pushes where the scan failed',
+  test: 'Pushes where the test failed',
+  deploy: 'Pushes where the deploy failed',
+  canary: 'Pushes where the canary failed',
 }
 
 function toDay(at: string | null) {
@@ -214,7 +216,7 @@ const Deploys = () => {
     <>
       {renderPipeline()}
 
-      <div className={`positions-container chart-fade dp-card ${isLoaded ? 'loaded' : ''}`}>
+      <div className={`positions-container chart-fade dp-card dp-chart-card ${isLoaded ? 'loaded' : ''}`}>
         <DeploysChart
           deploys={deploys}
           hover={hover}
@@ -229,7 +231,7 @@ const Deploys = () => {
         />
         {summary && summary.pushes > 0 && (
           <p className="dc-detail-muted dp-footnote">
-            {summary.held} of {plural(summary.pushes, 'push', 'pushes')} since {toDay(summary.since)} were held back by CI. A held push ships with the next one that passes.
+            {summary.held} of {plural(summary.pushes, 'push', 'pushes')} since {toDay(summary.since)} failed their scan or tests, so CI held them back. A held push ships with the next one that passes.
           </p>
         )}
       </div>

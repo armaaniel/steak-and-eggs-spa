@@ -18,9 +18,15 @@ interface Props {
 
 const DEPLOY_SERIES: BarSeries[] = [
   { key: 'shipped', label: 'deployed', color: 'var(--dc-healthy)', hoverColor: '#95BA78' },
-  { key: 'held', label: 'held back by CI', color: 'var(--dc-status-warn)', minHeight: 2.5 },
-  { key: 'failed', label: "didn't deploy", color: 'var(--dc-series-2)', minHeight: 2.5 },
+  { key: 'scan', label: 'scan failed', color: 'var(--dc-status-warn)', minHeight: 2.5 },
+  { key: 'test', label: 'test failed', color: '#d9691a', minHeight: 2.5 },
+  { key: 'deploy', label: 'deploy failed', color: '#a64ca6', minHeight: 2.5 },
+  { key: 'canary', label: 'canary failed', color: '#dc3c3d', minHeight: 2.5 },
 ]
+
+function emptySegments(): Record<string, number> {
+  return Object.fromEntries(DEPLOY_SERIES.map((series) => [series.key, 0]))
+}
 
 function toWeekBars(deploys: Deploy[]): ChartBar[] {
   const counts = new Map<number, Record<string, number>>()
@@ -31,7 +37,7 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
     }
 
     const start = weekStart(Date.parse(deploy.pushedAt))
-    const segments = counts.get(start) ?? { shipped: 0, held: 0, failed: 0 }
+    const segments = counts.get(start) ?? emptySegments()
     segments[toSegmentKey(deploy)] += 1
     counts.set(start, segments)
   }
@@ -47,7 +53,7 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
   while (week.getTime() <= lastWeek) {
     const start = week.getTime()
     week.setDate(week.getDate() + 7)
-    const segments = counts.get(start) ?? { shipped: 0, held: 0, failed: 0 }
+    const segments = counts.get(start) ?? emptySegments()
     const hoverText = `Week of ${new Date(start).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })}`
 
     bars.push({ start, end: week.getTime(), segments, hoverText, legendValues: segments })
@@ -85,7 +91,7 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
       onBackgroundClick={clearWeek}
       showTimeLabels
       tooltipKeys={['shipped']}
-      tooltipKeysWhenAboveZero={['held', 'failed']}
+      tooltipKeysWhenAboveZero={['scan', 'test', 'deploy', 'canary']}
       pinSelected
       isolatedKey={isolatedKey}
       isolate={isolate}

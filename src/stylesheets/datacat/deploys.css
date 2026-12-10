@@ -264,3 +264,15 @@ button.dp-step {
 	font-size:12px;
 	overflow-wrap:anywhere;
 }
+
+.dp-chart-card {
+	container-type:inline-size;
+}
+
+@container (max-width: 52rem) {
+	.dp-chart-card .dc-chart-header {
+		flex-direction:column;
+		align-items:flex-start;
+		row-gap:0.25rem;
+	}
+}
