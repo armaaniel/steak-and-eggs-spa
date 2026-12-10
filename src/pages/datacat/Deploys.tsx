@@ -3,13 +3,15 @@ import { useState, type KeyboardEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import DeployPipeline from '../../components/datacat/DeployPipeline'
 import DeploysChart from '../../components/datacat/DeploysChart'
+import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
-import { STATUS_LABELS, findShippedWith, shortSha, weekStart } from '../../lib/deploys.ts'
-import { toBucketLabel, toShortTime } from '../../lib/utils.ts'
-import type { Deploy, DeploySummary, OutletContextType } from '../../lib/types.ts'
+import { STATUS_LABELS, findShippedWith, secondsBetween, shortSha, weekStart } from '../../lib/deploys.ts'
+import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
+import type { Column, Deploy, DeploySummary, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 import '../../stylesheets/datacat/autoscale.css'
+import '../../stylesheets/datacat/uptime.css'
 import '../../stylesheets/datacat/deploys.css'
 
 const GET_DEPLOYS = gql`
@@ -47,6 +49,10 @@ interface DeploysData {
   deploySummary: DeploySummary
 }
 
+type DeployRow = Deploy & { id: string }
+
+const RECORDS_PER_PAGE = 12
+
 function toDay(at: string | null) {
   return at === null ? '-' : new Date(at).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })
 }
@@ -60,7 +66,12 @@ const Deploys = () => {
   const [hover, setHover] = useState<Hover | null>(null)
   const [yLabelWidth, setYLabelWidth] = useState(0)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
+  const [drawerWeek, setDrawerWeek] = useState<number | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+
+  if (selectedWeek !== null && selectedWeek !== drawerWeek) {
+    setDrawerWeek(selectedWeek)
+  }
 
   const { loading, error, data } = useQuery<DeploysData>(GET_DEPLOYS, { fetchPolicy: 'cache-and-network' })
   const isLoaded = useTransition(loading, data || error)
@@ -70,7 +81,29 @@ const Deploys = () => {
   const chartLeft = yLabelWidth + Y_LABEL_GAP
   const selectedSha = detail?.kind === 'deploy' ? detail.deploy.sha : null
 
-  const pushes = deploys.filter((deploy) => selectedWeek === null || (deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === selectedWeek))
+  const rows: DeployRow[] = deploys
+    .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
+    .map((deploy) => ({ ...deploy, id: deploy.sha }))
+
+  const selectedRow = rows.find((row) => row.sha === selectedSha) ?? null
+
+  const columns: Column<DeployRow>[] = [
+    { key: 'pushedAt', label: 'Pushed', sortable: false, render: (deploy) => (deploy.pushedAt ? toBucketLabel(deploy.pushedAt) : '-') },
+    { key: 'sha', label: 'Commit', sortable: false, render: (deploy) => shortSha(deploy.sha) },
+    { key: 'message', label: 'Message', sortable: false, render: (deploy) => deploy.message ?? '-' },
+    { key: 'status', label: 'Status', sortable: false, render: (deploy) => STATUS_LABELS[deploy.status] },
+    { key: 'rollout', label: 'Rollout', sortable: false, render: (deploy) => toDuration(secondsBetween(deploy.deployStartedAt, deploy.liveAt)) },
+    { key: 'canaryResult', label: 'Canary', sortable: false, render: (deploy) => (deploy.canaryResult === null ? '-' : deploy.canaryResult === 'pass' ? 'Passed' : 'Failed') },
+  ]
+
+  function openDeploy(deploy: Deploy) {
+    if (deploy.sha === selectedSha) {
+      setDetail(null)
+      return
+    }
+
+    setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
+  }
 
   function choose(deploy: Deploy) {
     if (deploy.sha !== selectedSha) {
@@ -78,11 +111,6 @@ const Deploys = () => {
     }
 
     setPickerOpen(false)
-  }
-
-  function showWeek(start: number) {
-    setSelectedWeek(start)
-    setPickerOpen(true)
   }
 
   function closeOnEscape(event: KeyboardEvent<HTMLDivElement>) {
@@ -105,26 +133,18 @@ const Deploys = () => {
   }
 
   function renderWeek() {
-    if (selectedWeek === null) {
+    if (drawerWeek === null) {
       return null
     }
 
     return (
-      <div className="dp-week">
-        <span>Pushes in the week of {toDay(new Date(selectedWeek).toISOString())}</span>
-        <button type="button" className="dp-clear" onClick={() => setSelectedWeek(null)}>
-          Show all
-        </button>
+      <div className={`uptime-drawer ${selectedWeek === null ? 'closed' : ''}`}>
+        <div className="positions-container loaded dp-card dp-pushes">
+          <p className="uptime-runs-title">Pushes in the week of {toDay(new Date(drawerWeek).toISOString())}</p>
+          <TraceTable key={drawerWeek} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={openDeploy} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="No pushes that week" />
+        </div>
       </div>
     )
-  }
-
-  function renderPushes(shown: Deploy) {
-    if (!pushes.length) {
-      return <p className="dc-detail-muted dp-push-empty">No pushes that week</p>
-    }
-
-    return pushes.map((deploy) => renderPush(deploy, shown))
   }
 
   function renderPipeline() {
@@ -151,8 +171,7 @@ const Deploys = () => {
 
           <div className={`as-collapse ${pickerOpen ? 'open' : ''}`} inert={!pickerOpen}>
             <div className="as-collapse-inner">
-              {renderWeek()}
-              <div className="dp-push-list">{renderPushes(shown)}</div>
+              <div className="dp-push-list">{deploys.map((deploy) => renderPush(deploy, shown))}</div>
             </div>
           </div>
         </div>
@@ -182,7 +201,7 @@ const Deploys = () => {
           chartLeft={chartLeft}
           setYLabelWidth={setYLabelWidth}
           selectedWeek={selectedWeek}
-          selectWeek={showWeek}
+          selectWeek={setSelectedWeek}
           clearWeek={() => setSelectedWeek(null)}
         />
         {summary && summary.pushes > 0 && (
@@ -191,6 +210,8 @@ const Deploys = () => {
           </p>
         )}
       </div>
+
+      {renderWeek()}
     </>
   )
 }
