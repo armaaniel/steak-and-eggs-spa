@@ -75,10 +75,6 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
 
   const rows: DetailRow[] = []
 
-  if (seconds !== null) {
-    rows.push({ label: 'Took', value: toDuration(seconds) })
-  }
-
   if (deploy.runId !== null && job === null) {
     rows.push({ label: 'CI run', value: <a className="dp-link" href={`${REPO_URL}/actions/runs/${deploy.runId}`} target="_blank" rel="noreferrer">GitHub Actions</a> })
   }
@@ -94,14 +90,10 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
         </p>
         {answer !== null && <p className="dp-answer">{held ? `${answer} ${describeShippedWith(deploy, context.shippedWith)}` : answer}</p>}
 
-        <hr className="dc-detail-divider" />
-
-        <DetailRows rows={rows} />
-
-        {job !== null && deploy.runId !== null && job.steps.length > 0 && (
+        {rows.length > 0 && (
           <>
             <hr className="dc-detail-divider" />
-            <DeploySteps runId={deploy.runId} job={job} steps={shownSteps(job.steps)} />
+            <DetailRows rows={rows} />
           </>
         )}
 
@@ -111,6 +103,20 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
           <p className="dc-detail-muted">Loading the job's output</p>
         ) : (
           <DeployFailureOutput output={output} emptyMessage={result === 'success' ? UNRECORDED_OUTPUT : EXPIRED_OUTPUT} />
+        )}
+
+        {job !== null && deploy.runId !== null && job.steps.length > 0 && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DeploySteps runId={deploy.runId} job={job} steps={shownSteps(job.steps)} />
+          </>
+        )}
+
+        {seconds !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DetailRows rows={[{ label: 'Took', value: toDuration(seconds) }]} />
+          </>
         )}
       </div>
     </div>
