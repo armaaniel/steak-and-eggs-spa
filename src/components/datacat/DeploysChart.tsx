@@ -93,6 +93,7 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
       tooltipKeys={['shipped']}
       tooltipKeysWhenAboveZero={['held', 'failed']}
       pinSelected
+      isolateSeries
     />
   )
 }

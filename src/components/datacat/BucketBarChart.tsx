@@ -22,6 +22,7 @@ interface Props {
   tooltipKeys?: string[]
   tooltipKeysWhenAboveZero?: string[]
   pinSelected?: boolean
+  isolateSeries?: boolean
 }
 
 const Y_LABEL_COUNT = 4
@@ -65,9 +66,12 @@ function findActiveBar(bars: ChartBar[], hover: Hover | null) {
   return bars[hover.index] ?? null
 }
 
-const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false }: Props) => {
+const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolateSeries = false }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
+  const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
+
+  const visibleSeries = isolatedKey === null ? series : series.filter((barSeries) => barSeries.key === isolatedKey)
 
   const measureResize = useCallback((chartDiv: HTMLDivElement | null) => {
     if (chartDiv === null) {
@@ -96,7 +100,7 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
   const chartTop = MARGIN.top
   const chartBottom = HEIGHT - marginBottom
 
-  const tallestBar = findTallestBar(bars, series)
+  const tallestBar = findTallestBar(bars, visibleSeries)
 
   let yMax = tallestBar
 
@@ -183,7 +187,7 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
     const segments = []
     let segmentBottomY = yScale(0)
 
-    for (const barSeries of series) {
+    for (const barSeries of visibleSeries) {
       const value = bar.segments[barSeries.key] ?? 0
       let segmentHeight = yScale(0) - yScale(value)
 
@@ -307,13 +311,29 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
     return bar.segments[barSeries.key] ?? 0
   }
 
+  function isolate(key: string) {
+    setIsolatedKey(isolatedKey === key ? null : key)
+  }
+
   function renderLegendEntry(barSeries: BarSeries) {
-    return (
-      <span key={barSeries.key}>
+    const off = isolatedKey !== null && isolatedKey !== barSeries.key
+
+    const contents = (
+      <>
         <span className="dc-swatch" style={{ backgroundColor: barSeries.color }} />
         {barSeries.label}
-        {legendBar !== null && <strong>{findLegendValue(legendBar, barSeries).toLocaleString('en-us')}</strong>}
-      </span>
+        {!off && legendBar !== null && <strong>{findLegendValue(legendBar, barSeries).toLocaleString('en-us')}</strong>}
+      </>
+    )
+
+    if (!isolateSeries) {
+      return <span key={barSeries.key}>{contents}</span>
+    }
+
+    return (
+      <button key={barSeries.key} type="button" className={off ? 'off' : ''} aria-pressed={isolatedKey === barSeries.key} onClick={() => isolate(barSeries.key)}>
+        {contents}
+      </button>
     )
   }
 
@@ -373,7 +393,7 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
 
         {tooltipX !== null && pointerY !== null && (
           <div className="dc-tooltip" style={{ left: tooltipX, top: pointerY, transform: TOOLTIP_TRANSFORM }}>
-            {series.filter(isTooltipSeries).map(renderTooltipRow)}
+            {visibleSeries.filter(isTooltipSeries).map(renderTooltipRow)}
           </div>
         )}
       </div>
