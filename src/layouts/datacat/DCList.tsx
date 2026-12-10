@@ -10,6 +10,8 @@ import IngesterDetailsPanel from '../../components/datacat/IngesterDetailsPanel'
 import DependencyDetailsPanel from '../../components/datacat/DependencyDetailsPanel'
 import JobDetailsPanel from '../../components/datacat/JobDetailsPanel'
 import DeployDetailsPanel from '../../components/datacat/DeployDetailsPanel'
+import RolloutDetailsPanel from '../../components/datacat/RolloutDetailsPanel'
+import CanaryDetailsPanel from '../../components/datacat/CanaryDetailsPanel'
 import StatsPanel from '../../components/datacat/StatsPanel'
 import SidebarWidthToggle from '../../components/datacat/SidebarWidthToggle'
 import useEndpoint from '../../hooks/useEndpoint'
@@ -44,9 +46,30 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
       return <JobDetailsPanel key={detail.name} name={detail.name} />
     case 'deploy':
       return <DeployDetailsPanel deploy={detail.deploy} shippedWith={detail.shippedWith} />
+    case 'rollout':
+      return <RolloutDetailsPanel deploy={detail.deploy} />
+    case 'canary':
+      return <CanaryDetailsPanel key={detail.deploy.sha} deploy={detail.deploy} />
     case 'boot':
     case 'connection':
       return <IngesterDetailsPanel detail={detail} />
+  }
+}
+
+function detailTitle(detail: Detail) {
+  switch (detail.kind) {
+    case 'dependency':
+      return detail.node.title
+    case 'job':
+      return detail.label
+    case 'deploy':
+      return `Push ${detail.deploy.sha.slice(0, 7)}`
+    case 'rollout':
+      return `Deploy ${detail.deploy.sha.slice(0, 7)}`
+    case 'canary':
+      return `Canary ${detail.deploy.sha.slice(0, 7)}`
+    default:
+      return 'Details'
   }
 }
 
@@ -247,7 +270,7 @@ function DCList() {
         >
           {detail && (
             <div className="dc-side-header-container">
-              <h3 className="catlas-text">{detail.kind === 'dependency' ? detail.node.title : detail.kind === 'job' ? detail.label : detail.kind === 'deploy' ? `Push ${detail.deploy.sha.slice(0, 7)}` : 'Details'}</h3>
+              <h3 className="catlas-text">{detailTitle(detail)}</h3>
               <div className="dc-back-button-container">
                 <button className="dc-back-button" onClick={closeDetails}>
                   {' '}

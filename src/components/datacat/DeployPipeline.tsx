@@ -3,8 +3,12 @@ import { RESULT_LABELS, secondsBetween } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
 import type { Deploy } from '../../lib/types.ts'
 
+type Stage = 'rollout' | 'canary'
+
 interface Props {
   deploy: Deploy
+  openedStage: Stage | null
+  openStage: (stage: Stage) => void
 }
 
 type StepState = 'ok' | 'fail' | 'pending' | 'unknown' | 'skip'
@@ -108,20 +112,22 @@ function edgeClass(into: Outcome) {
   return reached ? 'dp-edge' : 'dp-edge dashed'
 }
 
-const DeployPipeline = ({ deploy }: Props) => {
+const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
   const scan = ciOutcome(deploy.scanResult, deploy, deploy.scanSeconds)
   const test = ciOutcome(deploy.testResult, deploy, deploy.testSeconds)
   const rollout = deployOutcome(deploy)
   const canary = canaryOutcome(deploy)
+  const rolloutStage: Stage | null = deploy.deployStartedAt !== null || deploy.buildSeconds !== null ? 'rollout' : null
+  const canaryStage: Stage | null = deploy.canaryRunId !== null ? 'canary' : null
 
-  function renderStep(area: string, name: string, command: string, outcome: Outcome) {
-    return (
-      <div className="dp-step" style={{ gridArea: area }}>
-        <div className="dp-step-head">
+  function renderStep(area: string, name: string, command: string, outcome: Outcome, stage: Stage | null = null) {
+    const content = (
+      <>
+        <span className="dp-step-head">
           <span className="dp-step-name">{name}</span>
           <span className={`dp-step-value ${outcome.state}`}>{outcome.value}</span>
-        </div>
-        <div className="dp-step-body">
+        </span>
+        <span className="dp-step-body">
           <code className="dp-step-command">
             {command.split(' ').map((word, index) => (
               <Fragment key={index}>
@@ -132,8 +138,24 @@ const DeployPipeline = ({ deploy }: Props) => {
           </code>
           {outcome.detail && <span className="dp-step-detail">{outcome.detail}</span>}
           {outcome.seconds != null && <span className="dp-step-time">{toDuration(outcome.seconds)}</span>}
+        </span>
+      </>
+    )
+
+    if (stage === null) {
+      return (
+        <div className="dp-step" style={{ gridArea: area }}>
+          {content}
         </div>
-      </div>
+      )
+    }
+
+    const opened = stage === openedStage
+
+    return (
+      <button type="button" className={`dp-step clickable ${opened ? 'opened' : ''}`} style={{ gridArea: area }} onClick={() => openStage(stage)} aria-pressed={opened}>
+        {content}
+      </button>
     )
   }
 
@@ -151,7 +173,7 @@ const DeployPipeline = ({ deploy }: Props) => {
           <circle className="dp-port" cx="0" cy={BOTTOM} r={PORT} />
         </svg>
 
-        {renderStep('deploy', 'Deploy', 'aws ecs wait services-stable', rollout)}
+        {renderStep('deploy', 'Deploy', 'aws ecs wait services-stable', rollout, rolloutStage)}
 
         <svg className="dp-edges" style={{ gridArea: 'wire' }} width={GAP} height={STEP_HEIGHT} aria-hidden="true">
           <path className={edgeClass(canary)} d={LINE} />
@@ -159,7 +181,7 @@ const DeployPipeline = ({ deploy }: Props) => {
           <circle className="dp-port" cx="0" cy={TOP} r={PORT} />
         </svg>
 
-        {renderStep('canary', 'Canary', 'k6 run k6/canary.js', canary)}
+        {renderStep('canary', 'Canary', 'k6 run k6/canary.js', canary, canaryStage)}
       </div>
     </div>
   )

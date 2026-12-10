@@ -86,6 +86,8 @@ export type Detail =
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
 	| {kind:'deploy'; deploy:Deploy; shippedWith:Deploy | null}
+	| {kind:'rollout'; deploy:Deploy}
+	| {kind:'canary'; deploy:Deploy}
 	| IngesterDetail
 
 export type DeployStatus = 'held' | 'build_failed' | 'stuck' | 'not_deployed' | 'deployed' | 'live' | 'verified' | 'broken' | 'deploying'

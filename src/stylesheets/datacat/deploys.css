@@ -80,6 +80,24 @@
 	box-shadow:var(--dc-shadow-card);
 }
 
+button.dp-step {
+	padding:0;
+	font:inherit;
+	color:inherit;
+	text-align:left;
+	cursor:pointer;
+	transition:border-color 100ms;
+}
+
+.dp-step.clickable:hover {
+	border-color:var(--dc-border-strong);
+}
+
+.dp-step.opened,
+.dp-step.opened:hover {
+	border-color:var(--dc-sort-indicator);
+}
+
 .dp-step-head {
 	display:flex;
 	justify-content:space-between;
@@ -213,4 +231,36 @@
 
 .dp-detail-message {
 	color:var(--dc-text);
+}
+
+.dp-requests {
+	display:flex;
+	flex-direction:column;
+	row-gap:0.25rem;
+}
+
+.dp-request {
+	display:flex;
+	flex-direction:column;
+	row-gap:0.15rem;
+	padding:0.25rem;
+}
+
+.dp-request-line {
+	display:flex;
+	align-items:center;
+	column-gap:0.75rem;
+	font-size:14px;
+	color:var(--dc-text);
+}
+
+.dp-request-line .uptime-request-endpoint {
+	min-width:0;
+	overflow-wrap:anywhere;
+}
+
+.dp-request-error {
+	padding-left:calc(10px + 0.75rem);
+	font-size:12px;
+	overflow-wrap:anywhere;
 }

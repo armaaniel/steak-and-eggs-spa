@@ -79,7 +79,8 @@ const Deploys = () => {
   const deploys = data?.deploys || []
   const summary = data?.deploySummary
   const chartLeft = yLabelWidth + Y_LABEL_GAP
-  const selectedSha = detail?.kind === 'deploy' ? detail.deploy.sha : null
+  const selectedSha = detail?.kind === 'deploy' || detail?.kind === 'rollout' || detail?.kind === 'canary' ? detail.deploy.sha : null
+  const openedStage = detail?.kind === 'rollout' || detail?.kind === 'canary' ? detail.kind : null
 
   const rows: DeployRow[] = deploys
     .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
@@ -96,8 +97,17 @@ const Deploys = () => {
     { key: 'canaryResult', label: 'Canary', sortable: false, render: (deploy) => (deploy.canaryResult === null ? '-' : deploy.canaryResult === 'pass' ? 'Passed' : 'Failed') },
   ]
 
+  function toggleStage(stage: 'rollout' | 'canary', deploy: Deploy) {
+    if (stage === openedStage && deploy.sha === selectedSha) {
+      setDetail({ kind: 'deploy', deploy, shippedWith: findShippedWith(deploys, deploy) })
+      return
+    }
+
+    setDetail({ kind: stage, deploy })
+  }
+
   function openDeploy(deploy: Deploy) {
-    if (deploy.sha === selectedSha) {
+    if (detail?.kind === 'deploy' && deploy.sha === selectedSha) {
       setDetail(null)
       return
     }
@@ -177,7 +187,7 @@ const Deploys = () => {
           </div>
         </div>
 
-        <DeployPipeline deploy={shown} />
+        <DeployPipeline deploy={shown} openedStage={openedStage} openStage={(stage) => toggleStage(stage, shown)} />
       </div>
     )
   }
