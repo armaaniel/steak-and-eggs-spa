@@ -347,3 +347,9 @@ button.dp-step {
 .dp-step-row-time.fail {
 	color:var(--dc-series-2);
 }
+
+.dp-answer {
+	margin:0;
+	color:var(--dc-text);
+	line-height:1.45;
+}

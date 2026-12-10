@@ -3,9 +3,9 @@ import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
-import { CANARY_STEP, secondsBetween } from '../../lib/deploys.ts'
+import { CANARY_STEP, describeShippedWith, secondsBetween } from '../../lib/deploys.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
-import type { Deploy, Trace } from '../../lib/types.ts'
+import type { Deploy, DeployContext, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
 
 const GET_CANARY_TRACES = gql`
@@ -31,24 +31,38 @@ interface TracesData {
 
 interface Props {
   deploy: Deploy
+  context: DeployContext
 }
 
 interface Verdict {
   swatch: string
   label: string
-  note?: string
+  answer: string
 }
 
-function describeCanary(deploy: Deploy): Verdict {
+const JOURNEY = 'signed up, deposited, bought and sold a stock, withdrew, changed their password and deleted their account'
+
+function describeCanary(deploy: Deploy, context: DeployContext): Verdict {
   if (deploy.canaryResult === 'pass') {
-    return { swatch: 'good', label: 'Passed', note: 'Walked through the app as a new user against the new version, right after the rollout.' }
+    return { swatch: 'good', label: 'Passed', answer: `Right after the rollout, a new user ${JOURNEY}, all against the new version.` }
   }
 
   if (deploy.canaryResult === 'fail') {
-    return { swatch: 'critical', label: 'Failed', note: 'The canary failed right after the rollout, so this version was live and not working.' }
+    return { swatch: 'critical', label: 'Failed', answer: 'The canary failed right after the rollout, so this version was live and not working.' }
   }
 
-  return { swatch: 'none', label: 'Not recorded' }
+  switch (deploy.status) {
+    case 'held':
+    case 'not_deployed':
+      return { swatch: 'none', label: "Didn't run", answer: `The canary runs once a rollout finishes, and this push never rolled out. ${describeShippedWith(deploy, context.shippedWith)}` }
+    case 'build_failed':
+    case 'stuck':
+      return { swatch: 'none', label: "Didn't run", answer: 'The canary runs once a rollout finishes, and this rollout never did.' }
+    case 'deploying':
+      return { swatch: 'pending', label: 'Waiting', answer: 'The canary runs once the rollout finishes.' }
+    default:
+      return { swatch: 'none', label: 'Not recorded', answer: 'This rolled out before the canary ran after every deploy.' }
+  }
 }
 
 function describeStart(startedAt: string | null, liveAt: string | null) {
@@ -87,14 +101,14 @@ function renderTrace(trace: Trace) {
   )
 }
 
-const CanaryDetailsPanel = ({ deploy }: Props) => {
+const CanaryDetailsPanel = ({ deploy, context }: Props) => {
   const { loading, error, data } = useQuery<TracesData>(GET_CANARY_TRACES, {
     variables: { runId: deploy.canaryRunId },
     skip: deploy.canaryRunId === null,
     fetchPolicy: 'cache-first',
   })
 
-  const verdict = describeCanary(deploy)
+  const verdict = describeCanary(deploy, context)
   const { details } = useDeployDetails(deploy.sha)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
@@ -133,11 +147,14 @@ const CanaryDetailsPanel = ({ deploy }: Props) => {
           </span>
           <span>{verdict.label}</span>
         </p>
-        {verdict.note && <p className="dc-detail-muted">{verdict.note}</p>}
+        <p className="dp-answer">{verdict.answer}</p>
 
-        <hr className="dc-detail-divider" />
-
-        <DetailRows rows={rows} />
+        {deploy.canaryRunId !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            <DetailRows rows={rows} />
+          </>
+        )}
 
         {job !== null && deploy.runId !== null && canarySteps.length > 0 && (
           <>
@@ -153,9 +170,12 @@ const CanaryDetailsPanel = ({ deploy }: Props) => {
           </>
         )}
 
-        <hr className="dc-detail-divider" />
-
-        {renderRequests()}
+        {deploy.canaryRunId !== null && (
+          <>
+            <hr className="dc-detail-divider" />
+            {renderRequests()}
+          </>
+        )}
       </div>
     </div>
   )

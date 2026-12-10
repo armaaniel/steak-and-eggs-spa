@@ -1,4 +1,5 @@
-import type { Deploy, DeployJob, DeployStatus, DeployStep } from './types.ts'
+import { toDuration } from './utils.ts'
+import type { Deploy, DeployContext, DeployJob, DeployStatus, DeployStep } from './types.ts'
 
 export const REPO_URL = 'https://github.com/armaaniel/steak-and-eggs'
 
@@ -119,4 +120,52 @@ export function jobUrl(runId: string, job: DeployJob, step?: DeployStep) {
   const url = `${REPO_URL}/actions/runs/${runId}/job/${job.id}`
 
   return step ? `${url}#step:${step.number}:1` : url
+}
+
+function byLiveAt(a: Deploy, b: Deploy) {
+  return Date.parse(a.liveAt as string) - Date.parse(b.liveAt as string)
+}
+
+export function findContext(deploys: Deploy[], deploy: Deploy): DeployContext {
+  const others = deploys.filter((candidate) => candidate.liveAt !== null && candidate.sha !== deploy.sha).sort(byLiveAt)
+  const liveAt = deploy.liveAt === null ? null : Date.parse(deploy.liveAt)
+
+  return {
+    shippedWith: findShippedWith(deploys, deploy),
+    replaced: liveAt === null ? null : others.filter((candidate) => Date.parse(candidate.liveAt as string) < liveAt).at(-1) ?? null,
+    replacedBy: liveAt === null ? null : others.find((candidate) => Date.parse(candidate.liveAt as string) > liveAt) ?? null,
+  }
+}
+
+export function describeShippedWith(deploy: Deploy, shippedWith: Deploy | null) {
+  const later = shippedWith === null ? null : secondsBetween(deploy.pushedAt, shippedWith.pushedAt)
+
+  if (shippedWith === null || later === null) {
+    return 'Its code shipped with the next push that passed.'
+  }
+
+  return `Its code shipped with ${shortSha(shippedWith.sha)}, ${toDuration(later)} later.`
+}
+
+function readCount(output: string | null | undefined, pattern: RegExp) {
+  const match = output?.match(pattern)
+
+  return match ? Number(match[1]) : null
+}
+
+export function readTestCounts(output: string | null | undefined) {
+  return {
+    examples: readCount(output, /^(\d+) examples?, /m),
+    failures: readCount(output, /^\d+ examples?, (\d+) failures?/m),
+    loadFailed: /errors? occurred outside of examples/.test(output ?? ''),
+  }
+}
+
+export function readScanCounts(output: string | null | undefined) {
+  return {
+    checks: readCount(output, /^Running (\d+) checks/m),
+    warnings: readCount(output, /^Security Warnings: (\d+)/m),
+    errors: readCount(output, /^Errors: (\d+)/m),
+    ignored: readCount(output, /^Ignored Warnings: (\d+)/m),
+  }
 }

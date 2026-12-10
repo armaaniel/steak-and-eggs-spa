@@ -6,7 +6,7 @@ import DeploysChart from '../../components/datacat/DeploysChart'
 import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
-import { REPO_URL, STATUS_LABELS, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
+import { REPO_URL, STATUS_LABELS, findContext, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Column, Deploy, DeployStage, DeploySummary, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
@@ -114,15 +114,24 @@ const Deploys = () => {
     { key: 'canaryResult', label: 'Canary', sortable: false, render: (deploy) => (deploy.canaryResult === null ? '-' : deploy.canaryResult === 'pass' ? 'Passed' : 'Failed') },
   ]
 
+  function openStage(stage: DeployStage, deploy: Deploy) {
+    setDetail({ kind: stage, deploy, context: findContext(deploys, deploy) })
+  }
+
   function toggleStage(stage: DeployStage, deploy: Deploy) {
-    setDetail(stage === openedStage ? null : { kind: stage, deploy })
+    if (stage === openedStage) {
+      setDetail(null)
+      return
+    }
+
+    openStage(stage, deploy)
   }
 
   function showPush(deploy: Deploy) {
     setSelectedSha(deploy.sha)
 
     if (openedStage !== null) {
-      setDetail({ kind: openedStage, deploy })
+      openStage(openedStage, deploy)
     }
   }
 

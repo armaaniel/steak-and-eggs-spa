@@ -85,7 +85,7 @@ export type Detail =
 	| {kind:'trace'; trace:Trace}
 	| {kind:'dependency'; node:DependencyNode}
 	| {kind:'job'; name:string; label:string}
-	| {kind:DeployStage; deploy:Deploy}
+	| {kind:DeployStage; deploy:Deploy; context:DeployContext}
 	| IngesterDetail
 
 export type DeployStage = 'scan' | 'test' | 'rollout' | 'canary'
@@ -115,6 +115,12 @@ export interface Deploy {
 	testFailure:string | null
 	deployFailure:string | null
 	canaryFailure:string | null
+}
+
+export interface DeployContext {
+	shippedWith:Deploy | null
+	replaced:Deploy | null
+	replacedBy:Deploy | null
 }
 
 export interface DeployStep {
