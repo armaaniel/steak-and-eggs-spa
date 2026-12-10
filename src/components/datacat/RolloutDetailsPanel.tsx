@@ -2,7 +2,7 @@ import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
-import { CANARY_STEP, REPO_URL, describeShippedWith, secondsBetween, shortSha, shownSteps } from '../../lib/deploys.ts'
+import { REPO_URL, describeShippedWith, rolloutSteps, secondsBetween, shortSha } from '../../lib/deploys.ts'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, DeployContext } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -85,7 +85,7 @@ const RolloutDetailsPanel = ({ deploy, context }: Props) => {
   const verdict = describeRollout(deploy, context)
   const { details } = useDeployDetails(deploy.sha)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
-  const steps = job === null ? [] : shownSteps(job.steps).filter((step) => step.name !== CANARY_STEP)
+  const steps = job === null ? [] : rolloutSteps(job.steps)
   const rows = rolloutRows(deploy, context, steps.length > 0)
 
   return (
@@ -109,7 +109,7 @@ const RolloutDetailsPanel = ({ deploy, context }: Props) => {
         {job !== null && deploy.runId !== null && steps.length > 0 && (
           <>
             <hr className="dc-detail-divider" />
-            <DeploySteps runId={deploy.runId} job={job} steps={steps} />
+            <DeploySteps runId={deploy.runId} job={job} steps={steps} showWait={false} />
           </>
         )}
 

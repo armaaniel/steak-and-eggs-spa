@@ -54,6 +54,8 @@ const STEP_LABELS: Record<string, string> = {
 
 const HOUSEKEEPING_STEPS = ['Set up job', 'Complete job', 'Stop containers']
 
+const ROLLOUT_STEPS = ['Run actions/checkout@v4', 'Build and push', 'Ask ECS to deploy', 'Wait until the new version has replaced the old one']
+
 const SHIPPED: DeployStatus[] = ['deployed', 'live', 'verified', 'broken']
 const FAILED_ROLLOUTS: DeployStatus[] = ['build_failed', 'stuck']
 const SHIPPED_LATER: DeployStatus[] = ['held', 'not_deployed']
@@ -110,6 +112,10 @@ export function findShippedWith(deploys: Deploy[], deploy: Deploy) {
 
 export function shownSteps(steps: DeployStep[]) {
   return steps.filter((step) => !HOUSEKEEPING_STEPS.includes(step.name) && !step.name.startsWith('Post '))
+}
+
+export function rolloutSteps(steps: DeployStep[]) {
+  return shownSteps(steps).filter((step) => step.name !== CANARY_STEP && (ROLLOUT_STEPS.includes(step.name) || step.conclusion === 'failure'))
 }
 
 export function stepLabel(name: string) {
