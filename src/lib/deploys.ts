@@ -4,6 +4,7 @@ import type { Deploy, DeployContext, DeployJob, DeployStatus, DeployStep } from 
 export const REPO_URL = 'https://github.com/armaaniel/steak-and-eggs'
 
 export const STATUS_LABELS: Record<DeployStatus, string> = {
+  checking: 'Checking',
   held: 'Held back by CI',
   build_failed: 'Build failed',
   stuck: 'Rollout never finished',
@@ -16,6 +17,7 @@ export const STATUS_LABELS: Record<DeployStatus, string> = {
 }
 
 export const STATUS_SWATCHES: Record<DeployStatus, string> = {
+  checking: 'pending',
   held: 'warn',
   build_failed: 'critical',
   stuck: 'critical',

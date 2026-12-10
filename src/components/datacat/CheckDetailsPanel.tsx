@@ -4,7 +4,7 @@ import DetailRows, { type DetailRow } from './DetailRows'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
 import { REPO_URL, RESULT_LABELS, describeShippedWith, readScanCounts, readTestCounts, shownSteps } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
-import type { Deploy, DeployContext } from '../../lib/types.ts'
+import type { Deploy, DeployContext, DeployJob } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
 
 interface Props {
@@ -21,6 +21,12 @@ const RESULT_SWATCHES: Record<string, string> = {
 
 const EXPIRED_OUTPUT = 'No output was recorded for this job. GitHub deletes job logs after 90 days, so older pushes have none.'
 const UNRECORDED_OUTPUT = 'What a passing job printed is kept from Dec 10 on.'
+const RUNNING_OUTPUT = 'What the job prints shows up here once it finishes.'
+
+interface Progress {
+  label: string
+  answer: string
+}
 
 function plural(count: number, word: string) {
   return `${count} ${count === 1 ? word : `${word}s`}`
@@ -42,6 +48,18 @@ function describeScan(result: string | null, output: string | null) {
   }
 
   return result === 'cancelled' ? 'The security scan was cancelled before it finished, so CI held this push back.' : 'No result was recorded for the scan.'
+}
+
+function describeProgress(stage: Props['stage'], job: DeployJob | null): Progress {
+  if (job?.status === 'in_progress') {
+    return { label: 'Running', answer: stage === 'scan' ? 'Brakeman is scanning the code now.' : 'The tests are running now, against a real Postgres and Redis.' }
+  }
+
+  if (job?.status === 'queued' || job?.status === 'waiting') {
+    return { label: 'Queued', answer: 'The job is waiting for a GitHub runner to pick it up.' }
+  }
+
+  return { label: 'Waiting', answer: 'Waiting for GitHub to start the job.' }
 }
 
 function describeTests(result: string | null, output: string | null) {
@@ -71,7 +89,9 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
   const summary = stage === 'scan' ? details?.scanSummary : details?.testSummary
   const output = failure ?? summary ?? null
   const held = result === 'failure' || result === 'cancelled'
-  const answer = stage === 'scan' ? describeScan(result, output) : describeTests(result, output)
+  const inFlight = result === null && deploy.status === 'checking'
+  const progress = inFlight ? describeProgress(stage, job) : null
+  const answer = progress?.answer ?? (stage === 'scan' ? describeScan(result, output) : describeTests(result, output))
 
   const rows: DetailRow[] = []
 
@@ -84,9 +104,9 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
       <div className="trace-details">
         <p className="dc-detail-item">
           <span className="uptime-job-entry">
-            <span className={`uptime-swatch ${RESULT_SWATCHES[result ?? ''] ?? 'none'}`} />
+            <span className={`uptime-swatch ${progress ? 'pending' : RESULT_SWATCHES[result ?? ''] ?? 'none'}`} />
           </span>
-          <span>{result === null ? 'Not recorded' : RESULT_LABELS[result] ?? result}</span>
+          <span>{progress?.label ?? (result === null ? 'Not recorded' : RESULT_LABELS[result] ?? result)}</span>
         </p>
         {answer !== null && <p className="dp-answer">{held ? `${answer} ${describeShippedWith(deploy, context.shippedWith)}` : answer}</p>}
 
@@ -102,7 +122,7 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
         {loading && output === null ? (
           <p className="dc-detail-muted">Loading the job's output</p>
         ) : (
-          <DeployFailureOutput output={output} emptyMessage={result === 'success' ? UNRECORDED_OUTPUT : EXPIRED_OUTPUT} />
+          <DeployFailureOutput output={output} emptyMessage={inFlight ? RUNNING_OUTPUT : result === 'success' ? UNRECORDED_OUTPUT : EXPIRED_OUTPUT} />
         )}
 
         {job !== null && deploy.runId !== null && job.steps.length > 0 && (

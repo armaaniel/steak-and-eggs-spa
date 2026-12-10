@@ -1,11 +1,14 @@
-import { gql, useQuery } from '@apollo/client'
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useQuery } from '@apollo/client'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import DeployPipeline from '../../components/datacat/DeployPipeline'
 import DeploysChart from '../../components/datacat/DeploysChart'
 import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
+import useDeployDetails from '../../hooks/useDeployDetails.ts'
+import useLiveDeploys, { type LiveState } from '../../hooks/useLiveDeploys.ts'
+import { GET_DEPLOYS } from '../../lib/deployQueries.ts'
 import { REPO_URL, STATUS_LABELS, findContext, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Column, Deploy, DeployStage, DeploySummary, OutletContextType } from '../../lib/types.ts'
@@ -13,40 +16,6 @@ import '../../stylesheets/datacat/loadrun.css'
 import '../../stylesheets/datacat/autoscale.css'
 import '../../stylesheets/datacat/uptime.css'
 import '../../stylesheets/datacat/deploys.css'
-
-const GET_DEPLOYS = gql`
-  query getDeploys {
-    deploys {
-      sha
-      message
-      committedAt
-      pushedAt
-      runId
-      scanResult
-      testResult
-      deployResult
-      deployStartedAt
-      liveAt
-      bootedAt
-      canaryRunId
-      canaryResult
-      status
-      scanSeconds
-      testSeconds
-      buildSeconds
-      canarySeconds
-      scanFailure
-      testFailure
-      deployFailure
-      canaryFailure
-    }
-    deploySummary {
-      since
-      pushes
-      held
-    }
-  }
-`
 
 interface DeploysData {
   deploys: Deploy[]
@@ -56,6 +25,12 @@ interface DeploysData {
 type DeployRow = Deploy & { id: string }
 
 const RECORDS_PER_PAGE = 12
+
+const LIVE_LABELS: Record<LiveState, string> = {
+  connecting: 'Connecting',
+  live: 'Live',
+  reconnecting: 'Reconnecting',
+}
 
 const SEGMENT_TITLES: Record<string, string> = {
   shipped: 'Pushes that deployed',
@@ -90,6 +65,7 @@ const Deploys = () => {
 
   const { loading, error, data } = useQuery<DeploysData>(GET_DEPLOYS, { fetchPolicy: 'cache-and-network' })
   const isLoaded = useTransition(loading, data || error)
+  const liveState = useLiveDeploys()
 
   const deploys = data?.deploys || []
   const summary = data?.deploySummary
@@ -97,6 +73,19 @@ const Deploys = () => {
   const latest = deploys[0] ?? null
   const shown = deploys.find((deploy) => deploy.sha === selectedSha) ?? latest
   const openedStage = detail !== null && 'deploy' in detail && detail.deploy.sha === shown?.sha ? detail.kind : null
+  const { details: shownDetails } = useDeployDetails(shown?.sha ?? null)
+
+  useEffect(() => {
+    if (data === undefined || detail === null || !('deploy' in detail)) {
+      return
+    }
+
+    const fresh = data.deploys.find((deploy) => deploy.sha === detail.deploy.sha)
+
+    if (fresh !== undefined && fresh !== detail.deploy) {
+      setDetail({ ...detail, deploy: fresh, context: findContext(data.deploys, fresh) })
+    }
+  }, [data, detail, setDetail])
 
   const rows: DeployRow[] = deploys
     .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
@@ -208,6 +197,7 @@ const Deploys = () => {
                 ›
               </span>
             </button>
+            <span className={`dp-live ${liveState}`} role="status">{LIVE_LABELS[liveState]}</span>
           </div>
 
           <div className={`as-collapse ${pickerOpen ? 'open' : ''}`} inert={!pickerOpen}>
@@ -217,7 +207,7 @@ const Deploys = () => {
           </div>
         </div>
 
-        <DeployPipeline deploy={shown} openedStage={openedStage} openStage={(stage) => toggleStage(stage, shown)} />
+        <DeployPipeline deploy={shown} jobs={shownDetails?.jobs ?? []} openedStage={openedStage} openStage={(stage) => toggleStage(stage, shown)} />
       </div>
     )
   }

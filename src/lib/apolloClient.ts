@@ -12,6 +12,7 @@ const client = new ApolloClient({
       Query: {
         fields: {
           trace: { merge: true },
+          deploy: { merge: true },
         },
       },
     },

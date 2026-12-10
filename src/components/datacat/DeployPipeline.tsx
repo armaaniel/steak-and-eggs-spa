@@ -1,10 +1,12 @@
 import { Fragment, type CSSProperties } from 'react'
+import useNow from '../../hooks/useNow.ts'
 import { RESULT_LABELS, secondsBetween } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
-import type { Deploy, DeployStage } from '../../lib/types.ts'
+import type { Deploy, DeployJob, DeployStage, DeployStatus } from '../../lib/types.ts'
 
 interface Props {
   deploy: Deploy
+  jobs: DeployJob[]
   openedStage: DeployStage | null
   openStage: (stage: DeployStage) => void
 }
@@ -46,13 +48,31 @@ const GRID: CSSProperties = {
   rowGap: ROW_GAP,
 }
 
-function ciOutcome(result: string | null, deploy: Deploy, seconds: number | null): Outcome {
+const IN_FLIGHT: DeployStatus[] = ['checking', 'deploying']
+
+function since(at: string | null, now: number) {
+  return at === null ? null : Math.max(0, (now - Date.parse(at)) / 1000)
+}
+
+function runningOutcome(job: DeployJob | null, now: number): Outcome | null {
+  if (job === null || job.status === 'completed') {
+    return null
+  }
+
+  if (job.status === 'in_progress') {
+    return { state: 'pending', value: 'Running', seconds: since(job.startedAt, now) }
+  }
+
+  return { state: 'pending', value: 'Queued', detail: 'Waiting for a runner', seconds: since(job.queuedAt, now) }
+}
+
+function ciOutcome(result: string | null, deploy: Deploy, seconds: number | null, job: DeployJob | null, now: number): Outcome {
   if (result === 'success' || (result === null && deploy.bootedAt !== null)) {
     return { state: 'ok', value: 'Passed', seconds }
   }
 
   if (result === null) {
-    return { state: 'unknown', value: 'Not recorded' }
+    return runningOutcome(job, now) ?? (deploy.status === 'checking' ? { state: 'pending', value: 'Waiting', detail: 'For GitHub to start the job' } : { state: 'unknown', value: 'Not recorded' })
   }
 
   if (result === 'skipped') {
@@ -62,11 +82,27 @@ function ciOutcome(result: string | null, deploy: Deploy, seconds: number | null
   return { state: 'fail', value: RESULT_LABELS[result] ?? result, seconds }
 }
 
-function deployOutcome(deploy: Deploy): Outcome {
+function inFlightDeploy(deploy: Deploy, job: DeployJob | null, now: number): Outcome {
+  if (job?.status === 'queued' || job?.status === 'waiting') {
+    return { state: 'pending', value: 'Queued', detail: 'Waiting for an arm64 runner', seconds: since(job.queuedAt, now) }
+  }
+
+  const running = job?.status === 'in_progress' ? since(job.startedAt, now) : null
+
+  if (deploy.bootedAt !== null) {
+    return { state: 'pending', value: 'Rolling out', detail: 'New version booted', seconds: running }
+  }
+
+  return { state: 'pending', value: 'Deploying', detail: 'Building, then starting the new version', seconds: running }
+}
+
+function deployOutcome(deploy: Deploy, job: DeployJob | null, now: number): Outcome {
   const rollout = secondsBetween(deploy.deployStartedAt, deploy.liveAt)
   const build = deploy.buildSeconds
 
   switch (deploy.status) {
+    case 'checking':
+      return { state: 'skip', value: 'Not yet', detail: 'Waiting for the checks' }
     case 'live':
     case 'verified':
     case 'broken':
@@ -74,7 +110,7 @@ function deployOutcome(deploy: Deploy): Outcome {
     case 'deployed':
       return { state: 'ok', value: 'Deployed', detail: "Rollout wasn't timed" }
     case 'deploying':
-      return { state: 'pending', value: 'Rolling out', detail: 'New task has booted' }
+      return inFlightDeploy(deploy, job, now)
     case 'stuck':
       return { state: 'fail', value: 'Never finished', detail: 'Old version kept serving' }
     case 'build_failed':
@@ -99,7 +135,7 @@ function canaryOutcome(deploy: Deploy): Outcome {
     return { state: 'unknown', value: 'Not recorded' }
   }
 
-  return { state: 'skip', value: deploy.status === 'deploying' ? 'Not yet' : "Didn't run" }
+  return { state: 'skip', value: IN_FLIGHT.includes(deploy.status) ? 'Not yet' : "Didn't run" }
 }
 
 const REACHED: StepState[] = ['ok', 'fail', 'pending']
@@ -110,10 +146,12 @@ function edgeClass(into: Outcome) {
   return reached ? 'dp-edge' : 'dp-edge dashed'
 }
 
-const DeployPipeline = ({ deploy, openedStage, openStage }: Props) => {
-  const scan = ciOutcome(deploy.scanResult, deploy, deploy.scanSeconds)
-  const test = ciOutcome(deploy.testResult, deploy, deploy.testSeconds)
-  const rollout = deployOutcome(deploy)
+const DeployPipeline = ({ deploy, jobs, openedStage, openStage }: Props) => {
+  const now = useNow(IN_FLIGHT.includes(deploy.status))
+  const job = (stage: DeployJob['stage']) => jobs.find((candidate) => candidate.stage === stage) ?? null
+  const scan = ciOutcome(deploy.scanResult, deploy, deploy.scanSeconds, job('scan'), now)
+  const test = ciOutcome(deploy.testResult, deploy, deploy.testSeconds, job('test'), now)
+  const rollout = deployOutcome(deploy, job('deploy'), now)
   const canary = canaryOutcome(deploy)
 
   function renderStep(area: string, name: string, command: string, outcome: Outcome, stage: DeployStage) {

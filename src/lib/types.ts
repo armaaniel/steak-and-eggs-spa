@@ -91,7 +91,7 @@ export type Detail =
 
 export type DeployStage = 'scan' | 'test' | 'rollout' | 'canary'
 
-export type DeployStatus = 'held' | 'build_failed' | 'stuck' | 'not_deployed' | 'deployed' | 'live' | 'verified' | 'broken' | 'deploying'
+export type DeployStatus = 'checking' | 'held' | 'build_failed' | 'stuck' | 'not_deployed' | 'deployed' | 'deploying' | 'live' | 'verified' | 'broken'
 
 export interface Deploy {
 	sha:string
@@ -131,10 +131,15 @@ export interface DeployStep {
 	seconds:number | null
 }
 
+export type DeployJobStatus = 'queued' | 'waiting' | 'in_progress' | 'completed'
+
 export interface DeployJob {
 	stage:'scan' | 'test' | 'deploy'
 	id:string
+	status:DeployJobStatus
 	conclusion:string | null
+	queuedAt:string | null
+	startedAt:string | null
 	seconds:number | null
 	steps:DeployStep[]
 }

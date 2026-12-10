@@ -26,8 +26,12 @@ function describeRollout(deploy: Deploy, context: DeployContext): Verdict {
       return { swatch: 'good', label: 'Live', answer: null }
     case 'deployed':
       return { swatch: 'none', label: 'Deployed', answer: 'This deployed before rollouts were timed, so only that it shipped is known.' }
+    case 'checking':
+      return { swatch: 'none', label: 'Not yet', answer: 'The scan and the tests are still running. The deploy starts once both pass.' }
     case 'deploying':
-      return { swatch: 'pending', label: 'Rolling out', answer: "The new version has booted and ECS is replacing the old one. CI hasn't reported yet." }
+      return deploy.bootedAt === null
+        ? { swatch: 'pending', label: 'Deploying', answer: 'Both checks passed. The deploy job builds the image, pushes it, and asks ECS to start the new version next to the old one.' }
+        : { swatch: 'pending', label: 'Rolling out', answer: 'The new version has booted next to the old one. Once it passes its health checks, ECS drains the old one and stops it.' }
     case 'stuck':
       return { swatch: 'critical', label: 'Never finished', answer: 'ECS was asked, but the old task was never replaced within 10 minutes, so the old version kept serving.' }
     case 'build_failed':

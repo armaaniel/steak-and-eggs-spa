@@ -62,6 +62,7 @@ function describeCanary(deploy: Deploy, context: DeployContext): Verdict {
     case 'build_failed':
     case 'stuck':
       return { swatch: 'none', label: "Didn't run", answer: 'The canary runs once a rollout finishes, and this rollout never did.' }
+    case 'checking':
     case 'deploying':
       return { swatch: 'pending', label: 'Waiting', answer: 'The canary runs once the rollout finishes.' }
     default:
