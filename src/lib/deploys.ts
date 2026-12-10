@@ -169,9 +169,7 @@ export function readTestCounts(output: string | null | undefined) {
 
 export function readScanCounts(output: string | null | undefined) {
   return {
-    checks: readCount(output, /^Running (\d+) checks/m),
     warnings: readCount(output, /^Security Warnings: (\d+)/m),
     errors: readCount(output, /^Errors: (\d+)/m),
-    ignored: readCount(output, /^Ignored Warnings: (\d+)/m),
   }
 }

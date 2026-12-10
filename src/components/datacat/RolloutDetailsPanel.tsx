@@ -15,7 +15,7 @@ interface Props {
 interface Verdict {
   swatch: string
   label: string
-  answer: string
+  answer: string | null
 }
 
 function describeRollout(deploy: Deploy, context: DeployContext): Verdict {
@@ -23,7 +23,7 @@ function describeRollout(deploy: Deploy, context: DeployContext): Verdict {
     case 'live':
     case 'verified':
     case 'broken':
-      return { swatch: 'good', label: 'Live', answer: 'The new version booted next to the old one and started taking traffic once it was healthy. Then the old one drained and stopped.' }
+      return { swatch: 'good', label: 'Live', answer: null }
     case 'deployed':
       return { swatch: 'none', label: 'Deployed', answer: 'This deployed before rollouts were timed, so only that it shipped is known.' }
     case 'deploying':
@@ -97,7 +97,7 @@ const RolloutDetailsPanel = ({ deploy, context }: Props) => {
           </span>
           <span>{verdict.label}</span>
         </p>
-        <p className="dp-answer">{verdict.answer}</p>
+        {verdict.answer !== null && <p className="dp-answer">{verdict.answer}</p>}
 
         {rows.length > 0 && (
           <>

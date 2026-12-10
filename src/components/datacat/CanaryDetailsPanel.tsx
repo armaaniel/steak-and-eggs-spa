@@ -37,14 +37,12 @@ interface Props {
 interface Verdict {
   swatch: string
   label: string
-  answer: string
+  answer: string | null
 }
-
-const JOURNEY = 'signed up, deposited, bought and sold a stock, withdrew, changed their password and deleted their account'
 
 function describeCanary(deploy: Deploy, context: DeployContext): Verdict {
   if (deploy.canaryResult === 'pass') {
-    return { swatch: 'good', label: 'Passed', answer: `Right after the rollout, a new user ${JOURNEY}, all against the new version.` }
+    return { swatch: 'good', label: 'Passed', answer: null }
   }
 
   if (deploy.canaryResult === 'fail') {
@@ -147,7 +145,7 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
           </span>
           <span>{verdict.label}</span>
         </p>
-        <p className="dp-answer">{verdict.answer}</p>
+        {verdict.answer !== null && <p className="dp-answer">{verdict.answer}</p>}
 
         {deploy.canaryRunId !== null && (
           <>

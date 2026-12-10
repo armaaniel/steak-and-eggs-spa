@@ -27,11 +27,10 @@ function plural(count: number, word: string) {
 }
 
 function describeScan(result: string | null, output: string | null) {
-  const { checks, warnings, errors, ignored } = readScanCounts(output)
+  const { warnings, errors } = readScanCounts(output)
 
   if (result === 'success') {
-    const found = checks === null ? 'Brakeman found no security problems in the code.' : `Brakeman ran ${checks} checks for security problems like SQL injection and cross-site scripting, and found none.`
-    return ignored ? `${found} ${plural(ignored, 'warning')} ${ignored === 1 ? 'is' : 'are'} ignored on purpose, shown below.` : found
+    return null
   }
 
   if (result === 'failure') {
@@ -49,7 +48,7 @@ function describeTests(result: string | null, output: string | null) {
   const { examples, failures, loadFailed } = readTestCounts(output)
 
   if (result === 'success') {
-    return examples === null ? 'The tests passed.' : `All ${examples} tests passed, run against a real Postgres and Redis rather than mocks.`
+    return null
   }
 
   if (result === 'failure') {
@@ -93,7 +92,7 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
           </span>
           <span>{result === null ? 'Not recorded' : RESULT_LABELS[result] ?? result}</span>
         </p>
-        <p className="dp-answer">{held ? `${answer} ${describeShippedWith(deploy, context.shippedWith)}` : answer}</p>
+        {answer !== null && <p className="dp-answer">{held ? `${answer} ${describeShippedWith(deploy, context.shippedWith)}` : answer}</p>}
 
         <hr className="dc-detail-divider" />
 
