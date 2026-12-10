@@ -159,7 +159,7 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
         {job !== null && deploy.runId !== null && canarySteps.length > 0 && (
           <>
             <hr className="dc-detail-divider" />
-            <DeploySteps runId={deploy.runId} job={job} steps={canarySteps} showWait={false} />
+            <DeploySteps runId={deploy.runId} job={job} steps={canarySteps} />
           </>
         )}
 

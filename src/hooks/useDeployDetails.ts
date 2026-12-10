@@ -11,7 +11,6 @@ const GET_DEPLOY_DETAILS = gql`
         stage
         id
         conclusion
-        queuedSeconds
         seconds
         steps {
           number

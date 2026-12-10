@@ -134,7 +134,6 @@ export interface DeployJob {
 	stage:'scan' | 'test' | 'deploy'
 	id:string
 	conclusion:string | null
-	queuedSeconds:number | null
 	seconds:number | null
 	steps:DeployStep[]
 }

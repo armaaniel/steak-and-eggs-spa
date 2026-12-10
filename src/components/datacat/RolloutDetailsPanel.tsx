@@ -109,7 +109,7 @@ const RolloutDetailsPanel = ({ deploy, context }: Props) => {
         {job !== null && deploy.runId !== null && steps.length > 0 && (
           <>
             <hr className="dc-detail-divider" />
-            <DeploySteps runId={deploy.runId} job={job} steps={steps} showWait={false} />
+            <DeploySteps runId={deploy.runId} job={job} steps={steps} />
           </>
         )}
 
