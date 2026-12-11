@@ -24,6 +24,7 @@ interface Props {
   pinSelected?: boolean
   isolatedKey?: string | null
   isolate?: (key: string | null) => void
+  totals?: Record<string, number>
 }
 
 const Y_LABEL_COUNT = 4
@@ -67,7 +68,7 @@ function findActiveBar(bars: ChartBar[], hover: Hover | null) {
   return bars[hover.index] ?? null
 }
 
-const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolatedKey = null, isolate }: Props) => {
+const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolatedKey = null, isolate, totals }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
 
@@ -313,12 +314,13 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
 
   function renderLegendEntry(barSeries: BarSeries) {
     const off = isolatedKey !== null && isolatedKey !== barSeries.key
+    const value = legendBar === null ? (totals?.[barSeries.key] ?? null) : findLegendValue(legendBar, barSeries)
 
     const contents = (
       <>
         <span className="dc-swatch" style={{ backgroundColor: barSeries.color }} />
         {barSeries.label}
-        {!off && legendBar !== null && <strong>{findLegendValue(legendBar, barSeries).toLocaleString('en-us')}</strong>}
+        {!off && value !== null && <strong>{value.toLocaleString('en-us')}</strong>}
       </>
     )
 

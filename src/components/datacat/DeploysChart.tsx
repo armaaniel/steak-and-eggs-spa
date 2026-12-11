@@ -28,6 +28,18 @@ function emptySegments(): Record<string, number> {
   return Object.fromEntries(DEPLOY_SERIES.map((series) => [series.key, 0]))
 }
 
+function toTotals(deploys: Deploy[]) {
+  const totals = emptySegments()
+
+  for (const deploy of deploys) {
+    if (deploy.pushedAt !== null) {
+      totals[toSegmentKey(deploy)] += 1
+    }
+  }
+
+  return totals
+}
+
 function toWeekBars(deploys: Deploy[]): ChartBar[] {
   const counts = new Map<number, Record<string, number>>()
 
@@ -64,6 +76,7 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
 
 const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKey, isolate }: Props) => {
   const bars = toWeekBars(deploys)
+  const totals = toTotals(deploys)
   const selectedIndex = selectedWeek === null ? null : bars.findIndex((bar) => bar.start === selectedWeek)
 
   function selectBar(index: number) {
@@ -95,6 +108,7 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
       pinSelected
       isolatedKey={isolatedKey}
       isolate={isolate}
+      totals={totals}
     />
   )
 }
