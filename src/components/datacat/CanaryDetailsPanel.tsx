@@ -144,7 +144,7 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
   const rows: DetailRow[] = [
     { label: 'Took', value: toDuration(deploy.canarySeconds) },
     { label: 'Started', value: describeStart(startedAt, deploy.liveAt) },
-    { label: 'Requests', value: traces.length === 0 ? '-' : `${traces.length}, ${serverErrors} with a server error` },
+    { label: 'Errors', value: traces.length === 0 ? '-' : String(serverErrors) },
   ]
 
   function renderRequests() {
