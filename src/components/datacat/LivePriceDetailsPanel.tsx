@@ -1,12 +1,11 @@
 import DetailRows, { type DetailRow } from './DetailRows'
-import { describeLivePrice, livePriceChannel } from '../../lib/livePrice.ts'
+import { describeLivePrice } from '../../lib/livePrice.ts'
 import { toShortTime } from '../../lib/utils.ts'
 import type { LivePriceCheck, SyntheticRun } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
 import '../../stylesheets/datacat/deploys.css'
 
 interface Props {
-  runId: string
   result: SyntheticRun['result']
   check: LivePriceCheck
 }
@@ -27,14 +26,12 @@ function explain(check: LivePriceCheck, result: SyntheticRun['result']) {
   return "Rails recorded the publish, but the run hasn't reported a verdict, so whether the price arrived isn't known."
 }
 
-const LivePriceDetailsPanel = ({ runId, result, check }: Props) => {
+const LivePriceDetailsPanel = ({ result, check }: Props) => {
   const verdict = describeLivePrice(check, result)
 
   const rows: DetailRow[] = [
-    { label: 'Channel', value: livePriceChannel(runId) },
     { label: 'Published', value: toShortTime(check.publishedAt) },
     { label: 'Round trip', value: check.roundTripMs === null ? '-' : `${check.roundTripMs} ms, timed by the canary` },
-    { label: 'Run', value: runId },
   ]
 
   return (

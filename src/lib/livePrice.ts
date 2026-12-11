@@ -24,10 +24,6 @@ export function describeLivePrice(check: LivePriceCheck, result: SyntheticRun['r
   return { swatch: 'warn', label: 'Not reported', took: 'not reported' }
 }
 
-export function livePriceChannel(runId: string) {
-  return `price_channel:CANARY-${runId}`
-}
-
 export function splitAtLivePrice(traces: Trace[], check: LivePriceCheck | null) {
   if (check === null) {
     return [traces, []]

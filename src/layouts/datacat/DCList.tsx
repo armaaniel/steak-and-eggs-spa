@@ -53,7 +53,7 @@ const DetailPanel = ({ detail, selectPush }: { detail: Detail; selectPush: (sha:
     case 'canary':
       return <CanaryDetailsPanel deploy={detail.deploy} context={detail.context} selectPush={selectPush} />
     case 'livePrice':
-      return <LivePriceDetailsPanel runId={detail.runId} result={detail.result} check={detail.check} />
+      return <LivePriceDetailsPanel result={detail.result} check={detail.check} />
     case 'boot':
     case 'connection':
       return <IngesterDetailsPanel detail={detail} />
