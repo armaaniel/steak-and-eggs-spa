@@ -1,35 +1,15 @@
-import { gql, useQuery } from '@apollo/client'
+import { useQuery } from '@apollo/client'
 import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
 import ShippedWith from './ShippedWith'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
+import { GET_CANARY_TRACES } from '../../lib/deployQueries.ts'
 import { CANARY_STEP, SHIPPED_LATER, secondsBetween } from '../../lib/deploys.ts'
 import { LIVE_PRICE_ENDPOINT, describeLivePrice, splitAtLivePrice } from '../../lib/livePrice.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, DeployContext, LivePriceCheck, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
-
-const GET_CANARY_TRACES = gql`
-  query getCanaryTraces($runId: ID!) {
-    syntheticRunTraces(runId: $runId) {
-      id
-      createdAt
-      endpoint
-      duration
-      controller
-      action
-      status
-      errorClass
-      errorLocation
-      sentryEventId
-    }
-    livePriceCheck(runId: $runId) {
-      publishedAt
-      roundTripMs
-    }
-  }
-`
 
 interface TracesData {
   syntheticRunTraces: Trace[]

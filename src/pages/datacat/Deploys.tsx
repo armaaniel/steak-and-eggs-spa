@@ -8,7 +8,7 @@ import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
 import useLiveDeploys from '../../hooks/useLiveDeploys.ts'
-import { GET_DEPLOYS } from '../../lib/deployQueries.ts'
+import { GET_CANARY_TRACES, GET_DEPLOYS } from '../../lib/deployQueries.ts'
 import { REPO_URL, STATUS_LABELS, findContext, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Column, Deploy, DeployStage, OutletContextType } from '../../lib/types.ts'
@@ -84,6 +84,9 @@ const Deploys = () => {
   const shown = selected ?? latest
   const openedStage = detail !== null && 'deploy' in detail && detail.deploy.sha === shown?.sha ? detail.kind : null
   const { details: shownDetails } = useDeployDetails(shown?.sha ?? null)
+  const shownCanaryRunId = shown?.canaryRunId ?? null
+
+  useQuery(GET_CANARY_TRACES, { variables: { runId: shownCanaryRunId }, skip: shownCanaryRunId === null, fetchPolicy: 'cache-first' })
 
   useEffect(() => {
     if (data === undefined || detail === null || !('deploy' in detail)) {

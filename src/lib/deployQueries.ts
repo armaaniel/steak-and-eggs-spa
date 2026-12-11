@@ -63,6 +63,27 @@ export const GET_DEPLOY_DETAILS = gql`
   }
 `
 
+export const GET_CANARY_TRACES = gql`
+  query getCanaryTraces($runId: ID!) {
+    syntheticRunTraces(runId: $runId) {
+      id
+      createdAt
+      endpoint
+      duration
+      controller
+      action
+      status
+      errorClass
+      errorLocation
+      sentryEventId
+    }
+    livePriceCheck(runId: $runId) {
+      publishedAt
+      roundTripMs
+    }
+  }
+`
+
 export const GET_PUSH = gql`
   query getPush($sha: String!) {
     deploy(sha: $sha) {
