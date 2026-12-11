@@ -97,7 +97,7 @@ function inFlightDeploy(deploy: Deploy, job: DeployJob | null, now: number): Out
   const running = job?.status === 'in_progress' ? since(job.startedAt, now) : null
 
   if (deploy.bootedAt !== null) {
-    return { state: 'pending', value: 'Rolling out', detail: 'New version booted', seconds: running, running: true, hideCommand: true }
+    return { state: 'pending', value: 'Rolling out', detail: 'Replacing the old version', seconds: running, running: true, hideCommand: true }
   }
 
   return { state: 'pending', value: 'Deploying', detail: 'Building, then starting the new version', seconds: running, running: true, hideCommand: true }
