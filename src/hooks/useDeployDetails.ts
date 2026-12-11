@@ -7,9 +7,9 @@ interface DeployDetailsData {
 }
 
 const useDeployDetails = (sha: string | null, fetchPolicy: WatchQueryFetchPolicy = 'cache-and-network') => {
-  const { loading, error, data } = useQuery<DeployDetailsData>(GET_DEPLOY_DETAILS, { variables: { sha }, skip: sha === null, fetchPolicy })
+  const { loading, error, data, previousData } = useQuery<DeployDetailsData>(GET_DEPLOY_DETAILS, { variables: { sha }, skip: sha === null, fetchPolicy })
 
-  return { details: data?.deploy ?? null, loading, error }
+  return { details: data?.deploy ?? null, previousDetails: previousData?.deploy ?? null, loading, error }
 }
 
 export default useDeployDetails

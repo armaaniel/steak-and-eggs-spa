@@ -47,11 +47,11 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
       return <JobDetailsPanel key={detail.name} name={detail.name} />
     case 'scan':
     case 'test':
-      return <CheckDetailsPanel key={`${detail.kind}-${detail.deploy.sha}`} deploy={detail.deploy} context={detail.context} stage={detail.kind} />
+      return <CheckDetailsPanel deploy={detail.deploy} context={detail.context} stage={detail.kind} />
     case 'rollout':
       return <RolloutDetailsPanel deploy={detail.deploy} context={detail.context} />
     case 'canary':
-      return <CanaryDetailsPanel key={detail.deploy.sha} deploy={detail.deploy} context={detail.context} />
+      return <CanaryDetailsPanel deploy={detail.deploy} context={detail.context} />
     case 'livePrice':
       return <LivePriceDetailsPanel runId={detail.runId} result={detail.result} check={detail.check} />
     case 'boot':

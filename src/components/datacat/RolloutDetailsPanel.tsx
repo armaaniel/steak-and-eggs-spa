@@ -87,7 +87,8 @@ function rolloutRows(deploy: Deploy, context: DeployContext, timedSteps: boolean
 
 const RolloutDetailsPanel = ({ deploy, context }: Props) => {
   const verdict = describeRollout(deploy, context)
-  const { details } = useDeployDetails(deploy.sha, 'cache-first')
+  const { details: loaded, previousDetails, loading } = useDeployDetails(deploy.sha, 'cache-first')
+  const details = loaded ?? (loading ? previousDetails : null)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const steps = job === null ? [] : rolloutSteps(job.steps)
   const rows = rolloutRows(deploy, context, steps.length > 0)

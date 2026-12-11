@@ -83,7 +83,8 @@ function describeTests(result: string | null, output: string | null) {
 const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
   const result = stage === 'scan' ? deploy.scanResult : deploy.testResult
   const seconds = stage === 'scan' ? deploy.scanSeconds : deploy.testSeconds
-  const { details, loading } = useDeployDetails(deploy.sha, 'cache-first')
+  const { details: loaded, previousDetails, loading } = useDeployDetails(deploy.sha, 'cache-first')
+  const details = loaded ?? (loading ? previousDetails : null)
   const job = details?.jobs.find((candidate) => candidate.stage === stage) ?? null
   const failure = stage === 'scan' ? deploy.scanFailure : deploy.testFailure
   const summary = stage === 'scan' ? details?.scanSummary : details?.testSummary

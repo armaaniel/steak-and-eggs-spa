@@ -131,18 +131,20 @@ function renderLivePrice(check: LivePriceCheck, result: Deploy['canaryResult']) 
 }
 
 const CanaryDetailsPanel = ({ deploy, context }: Props) => {
-  const { loading, error, data } = useQuery<TracesData>(GET_CANARY_TRACES, {
+  const { loading, error, data, previousData } = useQuery<TracesData>(GET_CANARY_TRACES, {
     variables: { runId: deploy.canaryRunId },
     skip: deploy.canaryRunId === null,
     fetchPolicy: 'cache-first',
   })
 
   const verdict = describeCanary(deploy, context)
-  const { details } = useDeployDetails(deploy.sha, 'cache-first')
+  const { details: loaded, previousDetails, loading: loadingDetails } = useDeployDetails(deploy.sha, 'cache-first')
+  const details = loaded ?? (loadingDetails ? previousDetails : null)
+  const shownData = data ?? (loading ? previousData : undefined)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
-  const traces = data?.syntheticRunTraces || []
-  const check = data?.livePriceCheck ?? null
+  const traces = shownData?.syntheticRunTraces || []
+  const check = shownData?.livePriceCheck ?? null
   const [before, after] = splitAtLivePrice(traces, check)
   const serverErrors = traces.filter((trace) => trace.status >= 500).length
   const startedAt = traces[0]?.createdAt ?? null
@@ -158,7 +160,7 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
       return <p className="dc-detail-muted">Unable to load the canary's requests, please try again</p>
     }
 
-    if (loading) {
+    if (shownData === undefined) {
       return <p className="dc-detail-muted">Loading the canary's requests</p>
     }
 
