@@ -138,7 +138,7 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
   })
 
   const verdict = describeCanary(deploy, context)
-  const { details } = useDeployDetails(deploy.sha)
+  const { details } = useDeployDetails(deploy.sha, 'cache-first')
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
   const traces = data?.syntheticRunTraces || []
