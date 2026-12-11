@@ -76,7 +76,7 @@ const Deploys = () => {
 
   const deploys = data?.deploys || []
   const pushed = deploys.filter((deploy) => deploy.pushedAt !== null)
-  const failed = pushed.filter((deploy) => toSegmentKey(deploy) !== 'shipped').length
+  const held = pushed.filter((deploy) => deploy.status === 'held').length
   const since = pushed.at(-1)?.pushedAt ?? null
   const chartLeft = yLabelWidth + Y_LABEL_GAP
   const latest = deploys[0] ?? null
@@ -281,7 +281,7 @@ const Deploys = () => {
         />
         {pushed.length > 0 && (
           <p className="dc-detail-muted dp-footnote">
-            {failed} of {plural(pushed.length, 'push', 'pushes')} since {toDay(since)} failed
+            {held} of {plural(pushed.length, 'push', 'pushes')} since {toDay(since)} were held back by CI
           </p>
         )}
       </div>
