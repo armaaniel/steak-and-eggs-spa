@@ -23,33 +23,27 @@ interface Props {
   selectPush: (sha: string) => void
 }
 
-interface Verdict {
-  swatch: string
-  label: string
-  answer: string | null
-}
-
-function describeCanary(deploy: Deploy): Verdict {
+function describeCanary(deploy: Deploy) {
   if (deploy.canaryResult === 'pass') {
-    return { swatch: 'good', label: 'Passed', answer: null }
+    return null
   }
 
   if (deploy.canaryResult === 'fail') {
-    return { swatch: 'critical', label: 'Failed', answer: 'The canary failed right after the rollout, so this version was live and not working.' }
+    return 'The canary failed right after the rollout, so this version was live and not working.'
   }
 
   switch (deploy.status) {
     case 'held':
     case 'not_deployed':
-      return { swatch: 'none', label: "Didn't run", answer: 'The canary runs once a rollout finishes, and this push never rolled out.' }
+      return 'The canary runs once a rollout finishes, and this push never rolled out.'
     case 'build_failed':
     case 'stuck':
-      return { swatch: 'none', label: "Didn't run", answer: 'The canary runs once a rollout finishes, and this rollout never did.' }
+      return 'The canary runs once a rollout finishes, and this rollout never did.'
     case 'checking':
     case 'deploying':
-      return { swatch: 'pending', label: 'Waiting', answer: 'The canary runs once the rollout finishes.' }
+      return 'The canary runs once the rollout finishes.'
     default:
-      return { swatch: 'none', label: 'Not recorded', answer: 'This rolled out before the canary ran after every deploy.' }
+      return 'This rolled out before the canary ran after every deploy.'
   }
 }
 
@@ -131,7 +125,7 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
 
   const { deploy, context, data, details } = shown
 
-  const verdict = describeCanary(deploy)
+  const answer = describeCanary(deploy)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
   const traces = data?.syntheticRunTraces || []
@@ -172,15 +166,9 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
   return (
     <div className="sidebar-button-container two">
       <div className="trace-details">
-        <p className="dc-detail-item">
-          <span className="uptime-job-entry">
-            <span className={`uptime-swatch ${verdict.swatch}`} />
-          </span>
-          <span>{verdict.label}</span>
-        </p>
-        {verdict.answer !== null && (
+        {answer !== null && (
           <p className="dp-answer">
-            {verdict.answer}
+            {answer}
             {SHIPPED_LATER.includes(deploy.status) && <> <ShippedWith deploy={deploy} shippedWith={context.shippedWith} selectPush={selectPush} /></>}
           </p>
         )}

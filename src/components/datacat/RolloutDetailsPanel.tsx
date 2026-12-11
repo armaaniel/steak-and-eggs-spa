@@ -6,7 +6,6 @@ import useDeployDetails from '../../hooks/useDeployDetails.ts'
 import { REPO_URL, SHIPPED_LATER, rolloutSteps, secondsBetween, shortSha } from '../../lib/deploys.ts'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, DeployContext } from '../../lib/types.ts'
-import '../../stylesheets/datacat/uptime.css'
 
 interface Props {
   deploy: Deploy
@@ -14,34 +13,28 @@ interface Props {
   selectPush: (sha: string) => void
 }
 
-interface Verdict {
-  swatch: string
-  label: string
-  answer: string | null
-}
-
-function describeRollout(deploy: Deploy): Verdict {
+function describeRollout(deploy: Deploy) {
   switch (deploy.status) {
     case 'live':
     case 'verified':
     case 'broken':
-      return { swatch: 'good', label: 'Live', answer: null }
+      return null
     case 'deployed':
-      return { swatch: 'none', label: 'Deployed', answer: 'This deployed before rollouts were timed, so only that it shipped is known.' }
+      return 'This deployed before rollouts were timed, so only that it shipped is known.'
     case 'checking':
-      return { swatch: 'none', label: 'Not yet', answer: 'The scan and the tests are still running. The deploy starts once both pass.' }
+      return 'The scan and the tests are still running. The deploy starts once both pass.'
     case 'deploying':
       return deploy.bootedAt === null
-        ? { swatch: 'pending', label: 'Deploying', answer: 'Both checks passed. The deploy job builds the image, pushes it, and asks ECS to start the new version next to the old one.' }
-        : { swatch: 'pending', label: 'Rolling out', answer: 'The new version has booted next to the old one. Once it passes its health checks, ECS drains the old one and stops it.' }
+        ? 'Both checks passed. The deploy job builds the image, pushes it, and asks ECS to start the new version next to the old one.'
+        : 'The new version has booted next to the old one. Once it passes its health checks, ECS drains the old one and stops it.'
     case 'stuck':
-      return { swatch: 'critical', label: 'Never finished', answer: 'ECS was asked, but the old task was never replaced within 10 minutes, so the old version kept serving.' }
+      return 'ECS was asked, but the old task was never replaced within 10 minutes, so the old version kept serving.'
     case 'build_failed':
-      return { swatch: 'critical', label: 'Build failed', answer: 'The deploy job failed before ECS was asked, so the old version kept serving.' }
+      return 'The deploy job failed before ECS was asked, so the old version kept serving.'
     case 'not_deployed':
-      return { swatch: 'none', label: "Didn't run", answer: 'A newer push queued behind this one, so its deploy was cancelled.' }
+      return 'A newer push queued behind this one, so its deploy was cancelled.'
     case 'held':
-      return { swatch: 'none', label: "Didn't run", answer: 'CI held this push back, so it never deployed.' }
+      return 'CI held this push back, so it never deployed.'
   }
 }
 
@@ -96,7 +89,7 @@ function rolloutRows(deploy: Deploy, context: DeployContext, timedSteps: boolean
 }
 
 const RolloutDetailsPanel = ({ deploy, context, selectPush }: Props) => {
-  const verdict = describeRollout(deploy)
+  const answer = describeRollout(deploy)
   const { details: loaded, previousDetails, loading } = useDeployDetails(deploy.sha, 'cache-first')
   const details = loaded ?? (loading ? previousDetails : null)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
@@ -106,15 +99,9 @@ const RolloutDetailsPanel = ({ deploy, context, selectPush }: Props) => {
   return (
     <div className="sidebar-button-container two">
       <div className="trace-details">
-        <p className="dc-detail-item">
-          <span className="uptime-job-entry">
-            <span className={`uptime-swatch ${verdict.swatch}`} />
-          </span>
-          <span>{verdict.label}</span>
-        </p>
-        {verdict.answer !== null && (
+        {answer !== null && (
           <p className="dp-answer">
-            {verdict.answer}
+            {answer}
             {SHIPPED_LATER.includes(deploy.status) && <> <ShippedWith deploy={deploy} shippedWith={context.shippedWith} selectPush={selectPush} /></>}
           </p>
         )}
