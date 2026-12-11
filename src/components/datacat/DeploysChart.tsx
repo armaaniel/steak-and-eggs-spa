@@ -77,6 +77,7 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
 const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKey, isolate }: Props) => {
   const bars = toWeekBars(deploys)
   const totals = toTotals(deploys)
+  const series = DEPLOY_SERIES.map((barSeries) => (totals[barSeries.key] === 0 ? { ...barSeries, hideInLegend: true } : barSeries))
   const selectedIndex = selectedWeek === null ? null : bars.findIndex((bar) => bar.start === selectedWeek)
 
   function selectBar(index: number) {
@@ -93,7 +94,7 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
       title="Pushes to main, by week"
       emptyMessage="No pushes recorded yet."
       bars={bars}
-      series={DEPLOY_SERIES}
+      series={series}
       chartName="deploys"
       hover={hover}
       setHover={setHover}
