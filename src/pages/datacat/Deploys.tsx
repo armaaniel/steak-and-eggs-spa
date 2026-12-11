@@ -24,6 +24,11 @@ interface DeploysData {
 
 type DeployRow = Deploy & { id: string }
 
+interface Drawer {
+  week: number | null
+  key: string | null
+}
+
 const RECORDS_PER_PAGE = 12
 
 const SEGMENT_TITLES: Record<string, string> = {
@@ -47,13 +52,15 @@ const Deploys = () => {
   const [hover, setHover] = useState<Hover | null>(null)
   const [yLabelWidth, setYLabelWidth] = useState(0)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
-  const [drawerWeek, setDrawerWeek] = useState<number | null>(null)
   const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
+  const [drawer, setDrawer] = useState<Drawer | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const pipelineRef = useRef<HTMLDivElement>(null)
 
-  if (selectedWeek !== null && selectedWeek !== drawerWeek) {
-    setDrawerWeek(selectedWeek)
+  const drawerOpen = selectedWeek !== null || isolatedKey !== null
+
+  if (drawerOpen && (drawer?.week !== selectedWeek || drawer?.key !== isolatedKey)) {
+    setDrawer({ week: selectedWeek, key: isolatedKey })
   }
 
   const { loading, error, data } = useQuery<DeploysData>(GET_DEPLOYS, { fetchPolicy: 'cache-and-network' })
@@ -95,9 +102,12 @@ const Deploys = () => {
     setDetail((open) => (open !== null && 'deploy' in open && open.deploy.sha !== selected.sha ? { kind: open.kind, deploy: selected, context: findContext(data.deploys, selected) } : open))
   }, [data, selected, setDetail])
 
+  const drawerWeek = drawer?.week ?? null
+  const drawerKey = drawer?.key ?? null
+
   const rows: DeployRow[] = deploys
-    .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
-    .filter((deploy) => isolatedKey === null || toSegmentKey(deploy) === isolatedKey)
+    .filter((deploy) => deploy.pushedAt !== null && (drawerWeek === null || weekStart(Date.parse(deploy.pushedAt)) === drawerWeek))
+    .filter((deploy) => drawerKey === null || toSegmentKey(deploy) === drawerKey)
     .map((deploy) => ({ ...deploy, id: deploy.sha }))
 
   const selectedRow = rows.find((row) => row.sha === shown?.sha) ?? null
@@ -165,18 +175,19 @@ const Deploys = () => {
     )
   }
 
-  function renderWeek() {
-    if (drawerWeek === null) {
+  function renderDrawer() {
+    if (drawer === null) {
       return null
     }
 
-    const kind = isolatedKey === null ? 'Pushes' : SEGMENT_TITLES[isolatedKey]
+    const kind = drawerKey === null ? 'Pushes' : SEGMENT_TITLES[drawerKey]
+    const title = drawerWeek === null ? kind : `${kind} in the week of ${toDay(new Date(drawerWeek).toISOString())}`
 
     return (
-      <div className={`uptime-drawer ${selectedWeek === null ? 'closed' : ''}`}>
+      <div className={`uptime-drawer ${drawerOpen ? '' : 'closed'}`}>
         <div className="positions-container loaded dp-card dp-pushes">
-          <p className="uptime-runs-title">{kind} in the week of {toDay(new Date(drawerWeek).toISOString())}</p>
-          <TraceTable key={`${drawerWeek}-${isolatedKey}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={showRow} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage="None that week" />
+          <p className="uptime-runs-title">{title}</p>
+          <TraceTable key={`${drawerWeek}-${drawerKey}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={showRow} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage={drawerWeek === null ? 'None yet' : 'None that week'} />
         </div>
       </div>
     )
@@ -251,7 +262,7 @@ const Deploys = () => {
         )}
       </div>
 
-      {renderWeek()}
+      {renderDrawer()}
     </>
   )
 }
