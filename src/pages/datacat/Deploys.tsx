@@ -152,6 +152,14 @@ const Deploys = () => {
     showPush(deploy)
   }
 
+  function isolate(key: string | null) {
+    if (key === null) {
+      setSelectedWeek(null)
+    }
+
+    setIsolatedKey(key)
+  }
+
   function showRow(deploy: Deploy) {
     showPush(deploy)
     pipelineRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -254,7 +262,7 @@ const Deploys = () => {
           selectWeek={setSelectedWeek}
           clearWeek={() => setSelectedWeek(null)}
           isolatedKey={isolatedKey}
-          isolate={setIsolatedKey}
+          isolate={isolate}
         />
         {pushed.length > 0 && (
           <p className="dc-detail-muted dp-footnote">
