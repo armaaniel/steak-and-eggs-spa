@@ -23,7 +23,6 @@ const RESULT_SWATCHES: Record<string, string> = {
 
 const EXPIRED_OUTPUT = 'No output was recorded for this job. GitHub deletes job logs after 90 days, so older pushes have none.'
 const UNRECORDED_OUTPUT = 'What a passing job printed is kept from Dec 10 on.'
-const RUNNING_OUTPUT = 'What the job prints shows up here once it finishes.'
 
 interface Progress {
   label: string
@@ -120,12 +119,16 @@ const CheckDetailsPanel = ({ deploy, context, stage, selectPush }: Props) => {
           </>
         )}
 
-        <hr className="dc-detail-divider" />
+        {!inFlight && (
+          <>
+            <hr className="dc-detail-divider" />
 
-        {loading && output === null ? (
-          <p className="dc-detail-muted">Loading the job's output</p>
-        ) : (
-          <DeployFailureOutput output={output} emptyMessage={inFlight ? RUNNING_OUTPUT : result === 'success' ? UNRECORDED_OUTPUT : EXPIRED_OUTPUT} />
+            {loading && output === null ? (
+              <p className="dc-detail-muted">Loading the job's output</p>
+            ) : (
+              <DeployFailureOutput output={output} emptyMessage={result === 'success' ? UNRECORDED_OUTPUT : EXPIRED_OUTPUT} />
+            )}
+          </>
         )}
 
         {job !== null && deploy.runId !== null && job.steps.length > 0 && (
