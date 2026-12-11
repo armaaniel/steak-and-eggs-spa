@@ -56,13 +56,18 @@ function since(at: string | null, now: number) {
   return at === null ? null : Math.max(0, (now - Date.parse(at)) / 1000)
 }
 
+const RUNNING_DETAILS: Partial<Record<DeployJob['stage'], string>> = {
+  scan: 'Setting up, then scanning',
+  test: 'Setting up, then testing',
+}
+
 function runningOutcome(job: DeployJob | null, now: number): Outcome | null {
   if (job === null || job.status === 'completed') {
     return null
   }
 
   if (job.status === 'in_progress') {
-    return { state: 'pending', value: 'Running', seconds: since(job.startedAt, now), running: true }
+    return { state: 'pending', value: 'Running', detail: RUNNING_DETAILS[job.stage], seconds: since(job.startedAt, now), running: true }
   }
 
   return { state: 'pending', value: 'Queued', detail: 'Waiting for a runner', seconds: since(job.queuedAt, now) }
