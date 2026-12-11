@@ -10,7 +10,7 @@ import useDeployDetails from '../../hooks/useDeployDetails.ts'
 import useLiveDeploys from '../../hooks/useLiveDeploys.ts'
 import { GET_CANARY_TRACES, GET_DEPLOYS } from '../../lib/deployQueries.ts'
 import { REPO_URL, STATUS_LABELS, findContext, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
-import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
+import { toBucketLabel, toDuration } from '../../lib/utils.ts'
 import type { Column, Deploy, DeployStage, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 import '../../stylesheets/datacat/autoscale.css'
@@ -222,7 +222,7 @@ const Deploys = () => {
             </a>
             <button type="button" className="dp-latest-toggle" onClick={() => setPickerOpen(!pickerOpen)} aria-expanded={pickerOpen}>
               <span className="dp-message" title={shown.message ?? undefined}>{shown.message ?? 'Waiting for CI to report'}</span>
-              {shown.pushedAt && <span className="dc-detail-muted">{toShortTime(shown.pushedAt)}</span>}
+              {shown.pushedAt && <span className="dc-detail-muted">{toBucketLabel(shown.pushedAt)}</span>}
               {liveAfter !== null && <span className="dc-detail-muted">{toDuration(liveAfter)}</span>}
               <span className={`as-chevron dp-chevron ${pickerOpen ? 'open' : ''}`} aria-hidden="true">
                 ›
