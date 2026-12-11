@@ -91,7 +91,7 @@ function renderTrace(trace: Trace) {
 
 function describeLivePriceNote(check: LivePriceCheck, result: Deploy['canaryResult']) {
   if (check.roundTripMs !== null || result === 'pass') {
-    return "A test price Rails published through Redis, received on the canary's own socket"
+    return null
   }
 
   return result === 'fail' ? 'Rails published it, and the canary never reported it arriving' : 'Rails published it, and the run never reported a verdict'
@@ -99,6 +99,7 @@ function describeLivePriceNote(check: LivePriceCheck, result: Deploy['canaryResu
 
 function renderLivePrice(check: LivePriceCheck, result: Deploy['canaryResult']) {
   const verdict = describeLivePrice(check, result)
+  const note = describeLivePriceNote(check, result)
 
   return (
     <div key="live-price" className="dp-request">
@@ -108,7 +109,7 @@ function renderLivePrice(check: LivePriceCheck, result: Deploy['canaryResult']) 
         <span className="uptime-request-endpoint">{LIVE_PRICE_ENDPOINT}</span>
         <span className="dc-detail-muted">{verdict.took}</span>
       </span>
-      <span className="dc-detail-muted dp-request-note">{describeLivePriceNote(check, result)}</span>
+      {note !== null && <span className="dc-detail-muted dp-request-note">{note}</span>}
     </div>
   )
 }
