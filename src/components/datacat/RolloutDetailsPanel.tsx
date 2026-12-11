@@ -53,7 +53,15 @@ function commitLink(deploy: Deploy) {
   )
 }
 
-function rolloutRows(deploy: Deploy, context: DeployContext, timedSteps: boolean): DetailRow[] {
+function pushLink(deploy: Deploy, selectPush: (sha: string) => void) {
+  return (
+    <button type="button" className="dp-link dp-link-button" onClick={() => selectPush(deploy.sha)}>
+      {shortSha(deploy.sha)}
+    </button>
+  )
+}
+
+function rolloutRows(deploy: Deploy, context: DeployContext, timedSteps: boolean, selectPush: (sha: string) => void): DetailRow[] {
   const rows: DetailRow[] = []
 
   if (deploy.liveAt !== null) {
@@ -69,7 +77,7 @@ function rolloutRows(deploy: Deploy, context: DeployContext, timedSteps: boolean
   if (deploy.liveAt !== null) {
     const replacedBy = context.replacedBy
 
-    rows.push({ label: 'Replaced', value: context.replaced === null ? '-' : commitLink(context.replaced) })
+    rows.push({ label: 'Replaced', value: context.replaced === null ? '-' : pushLink(context.replaced, selectPush) })
     rows.push({
       label: 'Served until',
       value: replacedBy?.liveAt ? <>{toShortTime(replacedBy.liveAt)}, when {commitLink(replacedBy)} took over</> : 'Still serving',
@@ -93,7 +101,7 @@ const RolloutDetailsPanel = ({ deploy, context, selectPush }: Props) => {
   const details = loaded ?? (loading ? previousDetails : null)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const steps = job === null ? [] : rolloutSteps(job.steps)
-  const rows = rolloutRows(deploy, context, steps.length > 0)
+  const rows = rolloutRows(deploy, context, steps.length > 0, selectPush)
 
   return (
     <div className="sidebar-button-container two">
