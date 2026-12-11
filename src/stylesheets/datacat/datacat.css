@@ -51,6 +51,11 @@
 	color: var(--dc-latency-p99);
 }
 
+.dc-title-link {
+	color:inherit;
+	text-decoration:none;
+}
+
 .side-button {
 	font-family: var(--font-ui);
 	font-weight:400;

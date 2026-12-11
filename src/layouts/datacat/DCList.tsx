@@ -17,6 +17,7 @@ import StatsPanel from '../../components/datacat/StatsPanel'
 import SidebarWidthToggle from '../../components/datacat/SidebarWidthToggle'
 import useEndpoint from '../../hooks/useEndpoint'
 import useDatacatRange from '../../hooks/useDatacatRange'
+import { REPO_URL, shortSha } from '../../lib/deploys.ts'
 import type { Detail, TraceStats } from '../../lib/types.ts'
 
 const GET_STATS = gql`
@@ -60,6 +61,14 @@ const DetailPanel = ({ detail, selectPush }: { detail: Detail; selectPush: (sha:
   }
 }
 
+function commitLink(sha: string) {
+  return (
+    <a className="catlas-link dc-title-link" href={`${REPO_URL}/commit/${sha}`} target="_blank" rel="noreferrer">
+      {shortSha(sha)}
+    </a>
+  )
+}
+
 function detailTitle(detail: Detail) {
   switch (detail.kind) {
     case 'dependency':
@@ -67,13 +76,13 @@ function detailTitle(detail: Detail) {
     case 'job':
       return detail.label
     case 'scan':
-      return `Scan ${detail.deploy.sha.slice(0, 7)}`
+      return <>Scan {commitLink(detail.deploy.sha)}</>
     case 'test':
-      return `Test ${detail.deploy.sha.slice(0, 7)}`
+      return <>Test {commitLink(detail.deploy.sha)}</>
     case 'rollout':
-      return `Deploy ${detail.deploy.sha.slice(0, 7)}`
+      return <>Deploy {commitLink(detail.deploy.sha)}</>
     case 'canary':
-      return `Canary ${detail.deploy.sha.slice(0, 7)}`
+      return <>Canary {commitLink(detail.deploy.sha)}</>
     case 'livePrice':
       return 'Live price check'
     default:
