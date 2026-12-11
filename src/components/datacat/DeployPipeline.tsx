@@ -19,6 +19,7 @@ interface Outcome {
   detail?: string
   seconds?: number | null
   running?: boolean
+  hideCommand?: boolean
 }
 
 const STEP_HEIGHT = 120
@@ -85,16 +86,16 @@ function ciOutcome(result: string | null, deploy: Deploy, seconds: number | null
 
 function inFlightDeploy(deploy: Deploy, job: DeployJob | null, now: number): Outcome {
   if (job?.status === 'queued' || job?.status === 'waiting') {
-    return { state: 'pending', value: 'Queued', detail: 'Waiting for an arm64 runner', seconds: since(job.queuedAt, now) }
+    return { state: 'pending', value: 'Queued', detail: 'Waiting for an arm64 runner', seconds: since(job.queuedAt, now), hideCommand: true }
   }
 
   const running = job?.status === 'in_progress' ? since(job.startedAt, now) : null
 
   if (deploy.bootedAt !== null) {
-    return { state: 'pending', value: 'Rolling out', detail: 'New version booted', seconds: running, running: true }
+    return { state: 'pending', value: 'Rolling out', detail: 'New version booted', seconds: running, running: true, hideCommand: true }
   }
 
-  return { state: 'pending', value: 'Deploying', detail: 'Building, then starting the new version', seconds: running, running: true }
+  return { state: 'pending', value: 'Deploying', detail: 'Building, then starting the new version', seconds: running, running: true, hideCommand: true }
 }
 
 function deployOutcome(deploy: Deploy, job: DeployJob | null, now: number): Outcome {
@@ -165,15 +166,17 @@ const DeployPipeline = ({ deploy, jobs, openedStage, openStage }: Props) => {
           <span className={`dp-step-value ${outcome.state}`}>{outcome.value}</span>
         </span>
         <span className="dp-step-body">
-          <code className="dp-step-command">
-            {command.split(' ').map((word, index) => (
-              <Fragment key={index}>
-                {index > 0 && ' '}
-                <span className="dp-step-word">{word}</span>
-              </Fragment>
-            ))}
-          </code>
-          {outcome.detail && <span className="dp-step-detail">{outcome.detail}</span>}
+          {!outcome.hideCommand && (
+            <code className="dp-step-command">
+              {command.split(' ').map((word, index) => (
+                <Fragment key={index}>
+                  {index > 0 && ' '}
+                  <span className="dp-step-word">{word}</span>
+                </Fragment>
+              ))}
+            </code>
+          )}
+          {outcome.detail && <span className={`dp-step-detail ${outcome.hideCommand ? 'alone' : ''}`}>{outcome.detail}</span>}
           {outcome.seconds != null && <span className="dp-step-time">{toDuration(outcome.seconds)}</span>}
         </span>
       </button>
@@ -183,7 +186,7 @@ const DeployPipeline = ({ deploy, jobs, openedStage, openStage }: Props) => {
   return (
     <div className="dp-pipeline-scroll">
       <div className="dp-pipeline" style={GRID}>
-        {renderStep('scan', 'Scan', 'bundle exec brakeman --no-pager', scan, 'scan')}
+        {renderStep('scan', 'Scan', 'bundle exec brakeman', scan, 'scan')}
         {renderStep('test', 'Test', 'bundle exec rspec', test, 'test')}
 
         <svg className="dp-edges" style={{ gridArea: 'join' }} width={GAP} height={BRANCH_HEIGHT} aria-hidden="true">

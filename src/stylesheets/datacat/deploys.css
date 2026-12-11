@@ -152,6 +152,10 @@ button.dp-step {
 	font-weight:500;
 }
 
+.dp-step-detail.alone {
+	white-space:normal;
+}
+
 .dp-step-time {
 	margin-top:auto;
 	align-self:flex-end;
