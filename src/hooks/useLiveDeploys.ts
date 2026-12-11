@@ -1,12 +1,11 @@
 import { useApolloClient } from '@apollo/client'
 import { useEffect } from 'react'
 import { getConsumer } from '../lib/consumer.ts'
-import { GET_DEPLOYS, GET_DEPLOY_DETAILS, GET_DEPLOY_SUMMARY, GET_PUSH, placePush, toRow } from '../lib/deployQueries.ts'
-import type { Deploy, DeploySummary } from '../lib/types.ts'
+import { GET_DEPLOYS, GET_DEPLOY_DETAILS, GET_PUSH, placePush, toRow } from '../lib/deployQueries.ts'
+import type { Deploy } from '../lib/types.ts'
 
 interface DeploysData {
   deploys: Deploy[]
-  deploySummary: DeploySummary
 }
 
 interface PushData {
@@ -28,7 +27,6 @@ const useLiveDeploys = () => {
 
       const push = toRow(data.deploy)
       client.cache.updateQuery<DeploysData>({ query: GET_DEPLOYS }, (list) => list && { ...list, deploys: placePush(list.deploys, push) })
-      await client.query({ query: GET_DEPLOY_SUMMARY, fetchPolicy: 'network-only' })
     }
 
     const subscription = getConsumer().subscriptions.create(

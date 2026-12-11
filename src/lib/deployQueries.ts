@@ -51,21 +51,6 @@ export const GET_DEPLOYS = gql`
     deploys {
       ${DEPLOY_FIELDS.join('\n')}
     }
-    deploySummary {
-      since
-      pushes
-      held
-    }
-  }
-`
-
-export const GET_DEPLOY_SUMMARY = gql`
-  query getDeploySummary {
-    deploySummary {
-      since
-      pushes
-      held
-    }
   }
 `
 

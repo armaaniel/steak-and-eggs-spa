@@ -151,12 +151,6 @@ export interface DeployDetails {
 	jobs:DeployJob[]
 }
 
-export interface DeploySummary {
-	since:string | null
-	pushes:number
-	held:number
-}
-
 export interface TraceStats {
 	p50: number
 	p95: number

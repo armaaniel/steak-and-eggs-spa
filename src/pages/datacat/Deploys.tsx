@@ -11,7 +11,7 @@ import useLiveDeploys from '../../hooks/useLiveDeploys.ts'
 import { GET_DEPLOYS } from '../../lib/deployQueries.ts'
 import { REPO_URL, STATUS_LABELS, findContext, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
-import type { Column, Deploy, DeployStage, DeploySummary, OutletContextType } from '../../lib/types.ts'
+import type { Column, Deploy, DeployStage, OutletContextType } from '../../lib/types.ts'
 import '../../stylesheets/datacat/loadrun.css'
 import '../../stylesheets/datacat/autoscale.css'
 import '../../stylesheets/datacat/uptime.css'
@@ -19,7 +19,6 @@ import '../../stylesheets/datacat/deploys.css'
 
 interface DeploysData {
   deploys: Deploy[]
-  deploySummary: DeploySummary
 }
 
 type DeployRow = Deploy & { id: string }
@@ -68,7 +67,9 @@ const Deploys = () => {
   useLiveDeploys()
 
   const deploys = data?.deploys || []
-  const summary = data?.deploySummary
+  const pushed = deploys.filter((deploy) => deploy.pushedAt !== null)
+  const failed = pushed.filter((deploy) => toSegmentKey(deploy) !== 'shipped').length
+  const since = pushed.at(-1)?.pushedAt ?? null
   const chartLeft = yLabelWidth + Y_LABEL_GAP
   const latest = deploys[0] ?? null
   const selected = deploys.find((deploy) => deploy.sha === selectedPush) ?? null
@@ -255,9 +256,9 @@ const Deploys = () => {
           isolatedKey={isolatedKey}
           isolate={setIsolatedKey}
         />
-        {summary && summary.pushes > 0 && (
+        {pushed.length > 0 && (
           <p className="dc-detail-muted dp-footnote">
-            {summary.held} of {plural(summary.pushes, 'push', 'pushes')} since {toDay(summary.since)} failed their scan or tests, so CI held them back. A held push ships with the next one that passes.
+            {failed} of {plural(pushed.length, 'push', 'pushes')} since {toDay(since)} failed
           </p>
         )}
       </div>
