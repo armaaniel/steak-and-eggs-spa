@@ -106,10 +106,12 @@ const Deploys = () => {
   const drawerWeek = drawer?.week ?? null
   const drawerKey = drawer?.key ?? null
 
-  const rows: DeployRow[] = deploys
+  const inDrawer = deploys
     .filter((deploy) => deploy.pushedAt !== null && (drawerWeek === null || weekStart(Date.parse(deploy.pushedAt)) === drawerWeek))
     .filter((deploy) => drawerKey === null || toSegmentKey(deploy) === drawerKey)
-    .map((deploy) => ({ ...deploy, id: deploy.sha }))
+
+  const failedFirst = [...inDrawer.filter((deploy) => toSegmentKey(deploy) !== 'shipped'), ...inDrawer.filter((deploy) => toSegmentKey(deploy) === 'shipped')]
+  const rows: DeployRow[] = failedFirst.map((deploy) => ({ ...deploy, id: deploy.sha }))
 
   const selectedRow = rows.find((row) => row.sha === shown?.sha) ?? null
 
