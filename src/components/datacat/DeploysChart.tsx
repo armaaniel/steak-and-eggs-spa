@@ -12,8 +12,8 @@ interface Props {
   selectedWeek: number | null
   selectWeek: (start: number) => void
   clearWeek: () => void
-  isolatedKey: string | null
-  isolate: (key: string | null) => void
+  isolatedKeys: string[]
+  toggleIsolated: (key: string) => void
 }
 
 const DEPLOY_SERIES: BarSeries[] = [
@@ -74,7 +74,7 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
   return bars
 }
 
-const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKey, isolate }: Props) => {
+const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKeys, toggleIsolated }: Props) => {
   const bars = toWeekBars(deploys)
   const totals = toTotals(deploys)
   const series = DEPLOY_SERIES.map((barSeries) => (totals[barSeries.key] === 0 ? { ...barSeries, hideInLegend: true } : barSeries))
@@ -110,8 +110,8 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
       tooltipKeys={['shipped']}
       tooltipKeysWhenAboveZero={['scan', 'test', 'deploy', 'canary']}
       pinSelected
-      isolatedKey={isolatedKey}
-      isolate={isolate}
+      isolatedKeys={isolatedKeys}
+      toggleIsolated={toggleIsolated}
       totals={totals}
     />
   )

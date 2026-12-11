@@ -25,18 +25,19 @@ type DeployRow = Deploy & { id: string }
 
 interface Drawer {
   week: number | null
-  key: string | null
+  keys: string[]
 }
 
 const RECORDS_PER_PAGE = 12
 
-const SEGMENT_TITLES: Record<string, string> = {
-  shipped: 'Pushes that deployed',
-  scan: 'Pushes where the scan failed',
-  test: 'Pushes where the test failed',
-  deploy: 'Pushes where the deploy failed',
-  canary: 'Pushes where the canary failed',
+const FAILED_SUBJECTS: Record<string, string> = {
+  scan: 'the scan',
+  test: 'the test',
+  deploy: 'the deploy',
+  canary: 'the canary',
 }
+
+const EITHER = new Intl.ListFormat('en-us', { type: 'disjunction' })
 
 const FAILED_STAGES: Record<ReturnType<typeof toSegmentKey>, DeployStage | null> = {
   shipped: null,
@@ -50,6 +51,15 @@ function toDay(at: string | null) {
   return at === null ? '-' : new Date(at).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })
 }
 
+function describeKinds(keys: string[]) {
+  const failed = Object.keys(FAILED_SUBJECTS).filter((key) => keys.includes(key)).map((key) => FAILED_SUBJECTS[key])
+  const deployed = keys.includes('shipped') ? ['that deployed'] : []
+  const failures = failed.length > 0 ? [`where ${EITHER.format(failed)} failed`] : []
+  const clauses = [...deployed, ...failures]
+
+  return clauses.length === 0 ? 'Pushes' : `Pushes ${clauses.join(' or ')}`
+}
+
 function plural(count: number, word: string, words = `${word}s`) {
   return `${count} ${count === 1 ? word : words}`
 }
@@ -59,15 +69,15 @@ const Deploys = () => {
   const [hover, setHover] = useState<Hover | null>(null)
   const [yLabelWidth, setYLabelWidth] = useState(0)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
-  const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
+  const [isolatedKeys, setIsolatedKeys] = useState<string[]>([])
   const [drawer, setDrawer] = useState<Drawer | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const pipelineRef = useRef<HTMLDivElement>(null)
 
-  const drawerOpen = selectedWeek !== null || isolatedKey !== null
+  const drawerOpen = selectedWeek !== null || isolatedKeys.length > 0
 
-  if (drawerOpen && (drawer?.week !== selectedWeek || drawer?.key !== isolatedKey)) {
-    setDrawer({ week: selectedWeek, key: isolatedKey })
+  if (drawerOpen && (drawer?.week !== selectedWeek || drawer?.keys !== isolatedKeys)) {
+    setDrawer({ week: selectedWeek, keys: isolatedKeys })
   }
 
   const { loading, error, data } = useQuery<DeploysData>(GET_DEPLOYS, { fetchPolicy: 'cache-and-network' })
@@ -103,11 +113,11 @@ const Deploys = () => {
   }, [data, shown, setDetail])
 
   const drawerWeek = drawer?.week ?? null
-  const drawerKey = drawer?.key ?? null
+  const drawerKeys = drawer?.keys ?? []
 
   const inDrawer = deploys
     .filter((deploy) => deploy.pushedAt !== null && (drawerWeek === null || weekStart(Date.parse(deploy.pushedAt)) === drawerWeek))
-    .filter((deploy) => drawerKey === null || toSegmentKey(deploy) === drawerKey)
+    .filter((deploy) => drawerKeys.length === 0 || drawerKeys.includes(toSegmentKey(deploy)))
 
   const failedFirst = [...inDrawer.filter((deploy) => toSegmentKey(deploy) !== 'shipped'), ...inDrawer.filter((deploy) => toSegmentKey(deploy) === 'shipped')]
   const rows: DeployRow[] = failedFirst.map((deploy) => ({ ...deploy, id: deploy.sha }))
@@ -155,12 +165,14 @@ const Deploys = () => {
     showPush(deploy)
   }
 
-  function isolate(key: string | null) {
-    if (key === null) {
+  function toggleIsolated(key: string) {
+    const keys = isolatedKeys.includes(key) ? isolatedKeys.filter((isolated) => isolated !== key) : [...isolatedKeys, key]
+
+    if (keys.length === 0) {
       setSelectedWeek(null)
     }
 
-    setIsolatedKey(key)
+    setIsolatedKeys(keys)
   }
 
   function showRow(deploy: Deploy) {
@@ -192,14 +204,14 @@ const Deploys = () => {
       return null
     }
 
-    const kind = drawerKey === null ? 'Pushes' : SEGMENT_TITLES[drawerKey]
+    const kind = describeKinds(drawerKeys)
     const title = drawerWeek === null ? kind : `${kind} in the week of ${toDay(new Date(drawerWeek).toISOString())}`
 
     return (
       <div className={`uptime-drawer ${drawerOpen ? '' : 'closed'}`}>
         <div className="positions-container loaded dp-card dp-pushes">
           <p className="uptime-runs-title">{title}</p>
-          <TraceTable key={`${drawerWeek}-${drawerKey}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={showRow} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage={drawerWeek === null ? 'None yet' : 'None that week'} />
+          <TraceTable key={`${drawerWeek}-${drawerKeys.join()}`} traceData={rows} columns={columns} selectedTrace={selectedRow} setSelectedTrace={showRow} recordsPerPage={RECORDS_PER_PAGE} error={error} emptyMessage={drawerWeek === null ? 'None yet' : 'None that week'} />
         </div>
       </div>
     )
@@ -266,8 +278,8 @@ const Deploys = () => {
           selectedWeek={selectedWeek}
           selectWeek={setSelectedWeek}
           clearWeek={() => setSelectedWeek(null)}
-          isolatedKey={isolatedKey}
-          isolate={isolate}
+          isolatedKeys={isolatedKeys}
+          toggleIsolated={toggleIsolated}
         />
         {pushed.length > 0 && (
           <p className="dc-detail-muted dp-footnote">

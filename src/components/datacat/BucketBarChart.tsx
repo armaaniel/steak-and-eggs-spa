@@ -22,8 +22,8 @@ interface Props {
   tooltipKeys?: string[]
   tooltipKeysWhenAboveZero?: string[]
   pinSelected?: boolean
-  isolatedKey?: string | null
-  isolate?: (key: string | null) => void
+  isolatedKeys?: string[]
+  toggleIsolated?: (key: string) => void
   totals?: Record<string, number>
 }
 
@@ -68,11 +68,11 @@ function findActiveBar(bars: ChartBar[], hover: Hover | null) {
   return bars[hover.index] ?? null
 }
 
-const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolatedKey = null, isolate, totals }: Props) => {
+const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, setHover, chartLeft, setYLabelWidth, selectedIndex, pinnedIndex = null, selectBar, onBackgroundClick, showTimeLabels = false, tooltipKeys = [], tooltipKeysWhenAboveZero = [], pinSelected = false, isolatedKeys = [], toggleIsolated, totals }: Props) => {
   const [width, setWidth] = useState(0)
   const [pointerY, setPointerY] = useState<number | null>(null)
 
-  const visibleSeries = isolatedKey === null ? series : series.filter((barSeries) => barSeries.key === isolatedKey)
+  const visibleSeries = isolatedKeys.length === 0 ? series : series.filter((barSeries) => isolatedKeys.includes(barSeries.key))
 
   const measureResize = useCallback((chartDiv: HTMLDivElement | null) => {
     if (chartDiv === null) {
@@ -313,7 +313,8 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
   }
 
   function renderLegendEntry(barSeries: BarSeries) {
-    const off = isolatedKey !== null && isolatedKey !== barSeries.key
+    const isolated = isolatedKeys.includes(barSeries.key)
+    const off = isolatedKeys.length > 0 && !isolated
     const value = legendBar === null ? (totals?.[barSeries.key] ?? null) : findLegendValue(legendBar, barSeries)
 
     const contents = (
@@ -324,12 +325,12 @@ const BucketBarChart = ({ title, emptyMessage, bars, series, chartName, hover, s
       </>
     )
 
-    if (isolate === undefined) {
+    if (toggleIsolated === undefined) {
       return <span key={barSeries.key}>{contents}</span>
     }
 
     return (
-      <button key={barSeries.key} type="button" className={off ? 'off' : ''} aria-pressed={isolatedKey === barSeries.key} onClick={() => isolate(isolatedKey === barSeries.key ? null : barSeries.key)}>
+      <button key={barSeries.key} type="button" className={off ? 'off' : ''} aria-pressed={isolated} onClick={() => toggleIsolated(barSeries.key)}>
         {contents}
       </button>
     )
