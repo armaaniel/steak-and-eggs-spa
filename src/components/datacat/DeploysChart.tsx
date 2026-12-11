@@ -13,7 +13,7 @@ interface Props {
   selectWeek: (start: number) => void
   clearWeek: () => void
   isolatedKeys: string[]
-  toggleIsolated: (key: string) => void
+  isolate: (keys: string[]) => void
 }
 
 const DEPLOY_SERIES: BarSeries[] = [
@@ -74,11 +74,19 @@ function toWeekBars(deploys: Deploy[]): ChartBar[] {
   return bars
 }
 
-const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKeys, toggleIsolated }: Props) => {
+const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, selectedWeek, selectWeek, clearWeek, isolatedKeys, isolate }: Props) => {
   const bars = toWeekBars(deploys)
   const totals = toTotals(deploys)
   const series = DEPLOY_SERIES.map((barSeries) => (totals[barSeries.key] === 0 ? { ...barSeries, hideInLegend: true } : barSeries))
   const selectedIndex = selectedWeek === null ? null : bars.findIndex((bar) => bar.start === selectedWeek)
+  const legendKeys = series.filter((barSeries) => !barSeries.hideInLegend).map((barSeries) => barSeries.key)
+
+  function toggleIsolated(key: string) {
+    const keys = isolatedKeys.includes(key) ? isolatedKeys.filter((isolated) => isolated !== key) : [...isolatedKeys, key]
+    const everyKind = legendKeys.every((legendKey) => keys.includes(legendKey))
+
+    isolate(everyKind ? [] : keys)
+  }
 
   function selectBar(index: number) {
     const bar = bars[index]

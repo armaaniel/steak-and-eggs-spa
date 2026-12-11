@@ -165,9 +165,7 @@ const Deploys = () => {
     showPush(deploy)
   }
 
-  function toggleIsolated(key: string) {
-    const keys = isolatedKeys.includes(key) ? isolatedKeys.filter((isolated) => isolated !== key) : [...isolatedKeys, key]
-
+  function isolate(keys: string[]) {
     if (keys.length === 0) {
       setSelectedWeek(null)
     }
@@ -279,7 +277,7 @@ const Deploys = () => {
           selectWeek={setSelectedWeek}
           clearWeek={() => setSelectedWeek(null)}
           isolatedKeys={isolatedKeys}
-          toggleIsolated={toggleIsolated}
+          isolate={isolate}
         />
         {pushed.length > 0 && (
           <p className="dc-detail-muted dp-footnote">
