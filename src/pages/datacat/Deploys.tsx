@@ -1,5 +1,5 @@
 import { useQuery } from '@apollo/client'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import DeployPipeline from '../../components/datacat/DeployPipeline'
 import DeploysChart from '../../components/datacat/DeploysChart'
@@ -87,7 +87,7 @@ const Deploys = () => {
     }
   }, [setSelectedPush])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (data === undefined || selected === null) {
       return
     }
