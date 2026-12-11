@@ -287,13 +287,13 @@ button.dp-step {
 	display:flex;
 	flex-direction:column;
 	row-gap:0.15rem;
-	padding:0.25rem;
 }
 
 .dp-request-line {
 	display:flex;
 	align-items:center;
 	column-gap:0.75rem;
+	padding:0.25rem;
 	font-size:14px;
 	color:var(--dc-text);
 }
@@ -305,9 +305,13 @@ button.dp-step {
 
 .dp-request-error,
 .dp-request-note {
-	padding-left:calc(10px + 0.75rem);
+	padding-left:calc(10px + 1rem);
 	font-size:12px;
 	overflow-wrap:anywhere;
+}
+
+.dp-request-waterfall {
+	padding:0.5rem 0.25rem;
 }
 
 .dp-chart-card {

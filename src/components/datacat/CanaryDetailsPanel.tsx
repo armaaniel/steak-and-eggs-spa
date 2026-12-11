@@ -4,10 +4,12 @@ import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
 import ShippedWith from './ShippedWith'
+import TraceWaterfall from './TraceWaterfall'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
 import { GET_CANARY_TRACES } from '../../lib/deployQueries.ts'
 import { CANARY_STEP, SHIPPED_LATER, secondsBetween } from '../../lib/deploys.ts'
 import { LIVE_PRICE_ENDPOINT, describeLivePrice, splitAtLivePrice } from '../../lib/livePrice.ts'
+import { GET_TRACE_WATERFALL } from '../../lib/traceQueries.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, DeployContext, LivePriceCheck, Trace } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -57,17 +59,37 @@ function describeStart(startedAt: string | null, liveAt: string | null) {
   return afterRollout === null ? toShortTime(startedAt) : `${toShortTime(startedAt)}, ${toDuration(afterRollout)} after the rollout finished`
 }
 
-function renderTrace(trace: Trace) {
+const RequestWaterfall = ({ trace: listed }: { trace: Trace }) => {
+  const { error, data } = useQuery<{ trace: Trace | null }>(GET_TRACE_WATERFALL, { variables: { id: listed.id }, fetchPolicy: 'cache-first' })
+  const [fetched] = useState(data === undefined)
+  const trace = data?.trace ?? null
+
+  if (error) {
+    return <p className="dc-detail-muted dp-request-note">Unable to load the timeline, please try again</p>
+  }
+
+  if (trace === null || (trace.spans?.length ?? 0) === 0) {
+    return null
+  }
+
+  return (
+    <div className={`dp-request-waterfall ${fetched ? 'waterfall-fade' : ''}`}>
+      <TraceWaterfall trace={{ ...listed, ...trace }} />
+    </div>
+  )
+}
+
+function renderTrace(trace: Trace, open: boolean, toggle: (id: string) => void) {
   const serverError = trace.status >= 500
 
   return (
     <div key={trace.id} className="dp-request">
-      <span className="dp-request-line">
+      <button type="button" className={`uptime-request dp-request-line ${open ? 'selected' : ''}`} onClick={() => toggle(trace.id)} aria-expanded={open}>
         <span className={`uptime-swatch ${serverError ? 'critical' : 'good'}`} />
         <span className="uptime-request-status">{trace.status}</span>
         <span className="uptime-request-endpoint">{trace.endpoint}</span>
         <span className="dc-detail-muted">{trace.duration.toFixed(0)} ms</span>
-      </span>
+      </button>
       {serverError && trace.errorClass && (
         <span className="dc-detail-muted dp-request-error">
           {trace.errorClass}
@@ -79,6 +101,7 @@ function renderTrace(trace: Trace) {
           Open in Sentry
         </a>
       )}
+      {open && <RequestWaterfall trace={trace} />}
     </div>
   )
 }
@@ -118,6 +141,7 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
   const { details: nextDetails, loading: loadingDetails } = useDeployDetails(nextDeploy.sha, 'cache-first')
   const ready = !loadingTraces && !loadingDetails
   const [shown, setShown] = useState({ deploy: nextDeploy, context: nextContext, data: nextData, details: nextDetails })
+  const [openTraceId, setOpenTraceId] = useState<string | null>(null)
 
   if (ready && (shown.deploy !== nextDeploy || shown.context !== nextContext || shown.data !== nextData || shown.details !== nextDetails)) {
     setShown({ deploy: nextDeploy, context: nextContext, data: nextData, details: nextDetails })
@@ -141,6 +165,10 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
     { label: 'Errors', value: traces.length === 0 ? '-' : String(serverErrors) },
   ]
 
+  function toggleTrace(id: string) {
+    setOpenTraceId(openTraceId === id ? null : id)
+  }
+
   function renderRequests() {
     if (error) {
       return <p className="dc-detail-muted">Unable to load the canary's requests, please try again</p>
@@ -156,9 +184,9 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
 
     return (
       <div className="dp-requests">
-        {before.map(renderTrace)}
+        {before.map((trace) => renderTrace(trace, trace.id === openTraceId, toggleTrace))}
         {check !== null && renderLivePrice(check, deploy.canaryResult)}
-        {after.map(renderTrace)}
+        {after.map((trace) => renderTrace(trace, trace.id === openTraceId, toggleTrace))}
       </div>
     )
   }

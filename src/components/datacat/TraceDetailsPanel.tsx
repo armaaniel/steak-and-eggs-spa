@@ -1,27 +1,9 @@
-import { gql, useQuery } from '@apollo/client'
+import { useQuery } from '@apollo/client'
 import DetailRows, { type DetailRow } from './DetailRows'
 import TraceWaterfall from './TraceWaterfall'
+import { GET_TRACE_WATERFALL } from '../../lib/traceQueries.ts'
 import { SENTRY_EVENT_SEARCH_URL, toShortTime } from '../../lib/utils.ts'
 import type { Trace } from '../../lib/types.ts'
-
-const GET_TRACE_WATERFALL = gql`
-  query getTraceWaterfall($id: ID!) {
-    trace(id: $id) {
-      id
-      duration
-      spans { name category start duration parent sql cached hit dropped }
-      appMs
-      sqlMs
-      redisMs
-      httpMs
-      callbacksMs
-      renderMs
-      errorClass
-      errorLocation
-      sentryEventId
-    }
-  }
-`
 
 interface Props {
   trace: Trace
