@@ -89,30 +89,18 @@ const Deploys = () => {
   useQuery(GET_CANARY_TRACES, { variables: { runId: shownCanaryRunId }, skip: shownCanaryRunId === null, fetchPolicy: 'cache-first' })
 
   useEffect(() => {
-    if (data === undefined || detail === null || !('deploy' in detail)) {
-      return
-    }
-
-    const fresh = data.deploys.find((deploy) => deploy.sha === detail.deploy.sha)
-
-    if (fresh !== undefined && fresh !== detail.deploy) {
-      setDetail({ ...detail, deploy: fresh, context: findContext(data.deploys, fresh) })
-    }
-  }, [data, detail, setDetail])
-
-  useEffect(() => {
     return function forgetPush() {
       setSelectedPush(null)
     }
   }, [setSelectedPush])
 
   useLayoutEffect(() => {
-    if (data === undefined || selected === null) {
+    if (data === undefined || shown === null) {
       return
     }
 
-    setDetail((open) => (open !== null && 'deploy' in open && open.deploy.sha !== selected.sha ? { kind: open.kind, deploy: selected, context: findContext(data.deploys, selected) } : open))
-  }, [data, selected, setDetail])
+    setDetail((open) => (open !== null && 'deploy' in open && open.deploy !== shown ? { kind: open.kind, deploy: shown, context: findContext(data.deploys, shown) } : open))
+  }, [data, shown, setDetail])
 
   const drawerWeek = drawer?.week ?? null
   const drawerKey = drawer?.key ?? null
