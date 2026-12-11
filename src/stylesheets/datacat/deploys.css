@@ -406,7 +406,7 @@ button.dp-step {
 }
 
 .dp-step.running {
-	--dp-ring:color-mix(in srgb, var(--dc-status-warn) 55%, transparent);
+	--dp-ring:color-mix(in srgb, var(--dc-border-strong) 35%, transparent);
 	--dp-glow:var(--dc-series-1);
 	position:relative;
 	overflow:visible;
