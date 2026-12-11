@@ -28,6 +28,7 @@
 	color:var(--text-muted);
 	text-decoration:none;
 	padding:1.25rem;
+	transition:color 100ms;
 }
 
 .nav-text.active,
