@@ -81,12 +81,15 @@ const DeploysChart = ({ deploys, hover, setHover, chartLeft, setYLabelWidth, sel
   const selectedIndex = selectedWeek === null ? null : bars.findIndex((bar) => bar.start === selectedWeek)
 
   function selectBar(index: number) {
-    if (bars[index].start === selectedWeek) {
+    const bar = bars[index]
+    const pushes = Object.values(bar.segments).reduce((sum, count) => sum + count, 0)
+
+    if (pushes === 0 || bar.start === selectedWeek) {
       clearWeek()
       return
     }
 
-    selectWeek(bars[index].start)
+    selectWeek(bar.start)
   }
 
   return (
