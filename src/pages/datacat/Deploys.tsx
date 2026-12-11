@@ -7,7 +7,7 @@ import TraceTable from '../../components/datacat/TraceTable'
 import { Y_LABEL_GAP, type Hover } from '../../components/datacat/bucketChart'
 import useTransition from '../../hooks/useTransition.ts'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
-import useLiveDeploys, { type LiveState } from '../../hooks/useLiveDeploys.ts'
+import useLiveDeploys from '../../hooks/useLiveDeploys.ts'
 import { GET_DEPLOYS } from '../../lib/deployQueries.ts'
 import { REPO_URL, STATUS_LABELS, findContext, secondsBetween, shortSha, toSegmentKey, weekStart } from '../../lib/deploys.ts'
 import { toBucketLabel, toDuration, toShortTime } from '../../lib/utils.ts'
@@ -25,12 +25,6 @@ interface DeploysData {
 type DeployRow = Deploy & { id: string }
 
 const RECORDS_PER_PAGE = 12
-
-const LIVE_LABELS: Record<LiveState, string> = {
-  connecting: 'Connecting',
-  live: 'Live',
-  reconnecting: 'Reconnecting',
-}
 
 const SEGMENT_TITLES: Record<string, string> = {
   shipped: 'Pushes that deployed',
@@ -64,7 +58,7 @@ const Deploys = () => {
 
   const { loading, error, data } = useQuery<DeploysData>(GET_DEPLOYS, { fetchPolicy: 'cache-and-network' })
   const isLoaded = useTransition(loading, data || error)
-  const liveState = useLiveDeploys()
+  useLiveDeploys()
 
   const deploys = data?.deploys || []
   const summary = data?.deploySummary
@@ -211,7 +205,6 @@ const Deploys = () => {
                 ›
               </span>
             </button>
-            <span className={`dp-live ${liveState}`} role="status">{LIVE_LABELS[liveState]}</span>
           </div>
 
           <div className={`as-collapse ${pickerOpen ? 'open' : ''}`} inert={!pickerOpen}>

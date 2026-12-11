@@ -1,10 +1,8 @@
 import { useApolloClient } from '@apollo/client'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { getConsumer } from '../lib/consumer.ts'
 import { GET_DEPLOYS, GET_DEPLOY_DETAILS, GET_DEPLOY_SUMMARY, GET_PUSH, placePush, toRow } from '../lib/deployQueries.ts'
 import type { Deploy, DeploySummary } from '../lib/types.ts'
-
-export type LiveState = 'connecting' | 'live' | 'reconnecting'
 
 interface DeploysData {
   deploys: Deploy[]
@@ -17,7 +15,6 @@ interface PushData {
 
 const useLiveDeploys = () => {
   const client = useApolloClient()
-  const [state, setState] = useState<LiveState>('connecting')
 
   useEffect(() => {
     let connectedBefore = false
@@ -38,16 +35,11 @@ const useLiveDeploys = () => {
       { channel: 'DeployChannel' },
       {
         connected() {
-          setState('live')
-
           if (connectedBefore) {
             client.refetchQueries({ include: [GET_DEPLOYS, GET_DEPLOY_DETAILS] })
           }
 
           connectedBefore = true
-        },
-        disconnected() {
-          setState('reconnecting')
         },
         received(message: { sha: string }) {
           refresh(message.sha).catch(() => null)
@@ -59,8 +51,6 @@ const useLiveDeploys = () => {
       subscription.unsubscribe()
     }
   }, [client])
-
-  return state
 }
 
 export default useLiveDeploys
