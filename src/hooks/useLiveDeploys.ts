@@ -19,14 +19,20 @@ const useLiveDeploys = () => {
     let connectedBefore = false
 
     async function refresh(sha: string) {
-      const { data } = await client.query<PushData>({ query: GET_PUSH, variables: { sha }, fetchPolicy: 'network-only' })
+      const { data } = await client.query<PushData>({ query: GET_PUSH, variables: { sha }, fetchPolicy: 'no-cache' })
 
       if (!data.deploy) {
         return
       }
 
       const push = toRow(data.deploy)
-      client.cache.updateQuery<DeploysData>({ query: GET_DEPLOYS }, (list) => list && { ...list, deploys: placePush(list.deploys, push) })
+      const list = client.cache.readQuery<DeploysData>({ query: GET_DEPLOYS })
+
+      if (list) {
+        client.cache.writeQuery({ query: GET_DEPLOYS, data: { ...list, deploys: placePush(list.deploys, push) }, broadcast: false })
+      }
+
+      client.writeQuery({ query: GET_PUSH, variables: { sha }, data })
     }
 
     const subscription = getConsumer().subscriptions.create(
