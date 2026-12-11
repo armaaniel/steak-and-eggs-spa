@@ -18,6 +18,7 @@ interface Outcome {
   value: string
   detail?: string
   seconds?: number | null
+  running?: boolean
 }
 
 const STEP_HEIGHT = 120
@@ -60,7 +61,7 @@ function runningOutcome(job: DeployJob | null, now: number): Outcome | null {
   }
 
   if (job.status === 'in_progress') {
-    return { state: 'pending', value: 'Running', seconds: since(job.startedAt, now) }
+    return { state: 'pending', value: 'Running', seconds: since(job.startedAt, now), running: true }
   }
 
   return { state: 'pending', value: 'Queued', detail: 'Waiting for a runner', seconds: since(job.queuedAt, now) }
@@ -90,10 +91,10 @@ function inFlightDeploy(deploy: Deploy, job: DeployJob | null, now: number): Out
   const running = job?.status === 'in_progress' ? since(job.startedAt, now) : null
 
   if (deploy.bootedAt !== null) {
-    return { state: 'pending', value: 'Rolling out', detail: 'New version booted', seconds: running }
+    return { state: 'pending', value: 'Rolling out', detail: 'New version booted', seconds: running, running: true }
   }
 
-  return { state: 'pending', value: 'Deploying', detail: 'Building, then starting the new version', seconds: running }
+  return { state: 'pending', value: 'Deploying', detail: 'Building, then starting the new version', seconds: running, running: true }
 }
 
 function deployOutcome(deploy: Deploy, job: DeployJob | null, now: number): Outcome {
@@ -158,7 +159,7 @@ const DeployPipeline = ({ deploy, jobs, openedStage, openStage }: Props) => {
     const opened = stage === openedStage
 
     return (
-      <button type="button" className={`dp-step clickable ${opened ? 'opened' : ''}`} style={{ gridArea: area }} onClick={() => openStage(stage)} aria-pressed={opened}>
+      <button type="button" className={`dp-step clickable ${opened ? 'opened' : ''} ${outcome.running ? 'running' : ''}`} style={{ gridArea: area }} onClick={() => openStage(stage)} aria-pressed={opened}>
         <span className="dp-step-head">
           <span className="dp-step-name">{name}</span>
           <span className={`dp-step-value ${outcome.state}`}>{outcome.value}</span>
