@@ -13,7 +13,7 @@ interface Props {
 
 function explain(check: LivePriceCheck, result: SyntheticRun['result']) {
   if (check.roundTripMs !== null) {
-    return `The canary subscribed to a price channel of its own, asked Rails to publish a test price on it, and the price arrived over the WebSocket ${check.roundTripMs} ms after it asked. Rails published it through Redis and ActionCable pushed it down the socket, the same way a live price reaches the Stocks page, minus the ingester.`
+    return `The canary subscribed to a price channel, a test price was published on it, and the price arrived over the WebSocket ${check.roundTripMs} ms later.`
   }
 
   if (result === 'pass') {
