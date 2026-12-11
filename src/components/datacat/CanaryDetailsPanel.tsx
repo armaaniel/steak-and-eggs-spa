@@ -139,6 +139,7 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
   const [before, after] = splitAtLivePrice(traces, check)
   const serverErrors = traces.filter((trace) => trace.status >= 500).length
   const startedAt = traces[0]?.createdAt ?? null
+  const canaryRan = deploy.canaryRunId !== null || deploy.canaryResult !== null
 
   const rows: DetailRow[] = [
     { label: 'Took', value: toDuration(deploy.canarySeconds) },
@@ -205,7 +206,7 @@ const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPu
           </>
         )}
 
-        {deploy.canaryRunId !== null && (
+        {canaryRan && (
           <>
             <hr className="dc-detail-divider" />
             {renderRequests()}
