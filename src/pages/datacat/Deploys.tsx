@@ -38,6 +38,14 @@ const SEGMENT_TITLES: Record<string, string> = {
   canary: 'Pushes where the canary failed',
 }
 
+const FAILED_STAGES: Record<ReturnType<typeof toSegmentKey>, DeployStage | null> = {
+  shipped: null,
+  scan: 'scan',
+  test: 'test',
+  deploy: 'rollout',
+  canary: 'canary',
+}
+
 function toDay(at: string | null) {
   return at === null ? '-' : new Date(at).toLocaleDateString('en-us', { month: 'short', day: 'numeric' })
 }
@@ -138,10 +146,12 @@ const Deploys = () => {
   }
 
   function showPush(deploy: Deploy) {
+    const stage = FAILED_STAGES[toSegmentKey(deploy)] ?? openedStage
+
     setSelectedPush(deploy.sha)
 
-    if (openedStage !== null) {
-      openStage(openedStage, deploy)
+    if (stage !== null) {
+      openStage(stage, deploy)
     }
   }
 
