@@ -1,4 +1,5 @@
 import { useQuery } from '@apollo/client'
+import { useState } from 'react'
 import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
@@ -112,21 +113,28 @@ function renderLivePrice(check: LivePriceCheck, result: Deploy['canaryResult']) 
   )
 }
 
-const CanaryDetailsPanel = ({ deploy, context, selectPush }: Props) => {
-  const { loading, error, data, previousData } = useQuery<TracesData>(GET_CANARY_TRACES, {
-    variables: { runId: deploy.canaryRunId },
-    skip: deploy.canaryRunId === null,
+const CanaryDetailsPanel = ({ deploy: nextDeploy, context: nextContext, selectPush }: Props) => {
+  const { loading: loadingTraces, error, data: nextData } = useQuery<TracesData>(GET_CANARY_TRACES, {
+    variables: { runId: nextDeploy.canaryRunId },
+    skip: nextDeploy.canaryRunId === null,
     fetchPolicy: 'cache-first',
   })
 
+  const { details: nextDetails, loading: loadingDetails } = useDeployDetails(nextDeploy.sha, 'cache-first')
+  const ready = !loadingTraces && !loadingDetails
+  const [shown, setShown] = useState({ deploy: nextDeploy, context: nextContext, data: nextData, details: nextDetails })
+
+  if (ready && (shown.deploy !== nextDeploy || shown.context !== nextContext || shown.data !== nextData || shown.details !== nextDetails)) {
+    setShown({ deploy: nextDeploy, context: nextContext, data: nextData, details: nextDetails })
+  }
+
+  const { deploy, context, data, details } = shown
+
   const verdict = describeCanary(deploy)
-  const { details: loaded, previousDetails, loading: loadingDetails } = useDeployDetails(deploy.sha, 'cache-first')
-  const details = loaded ?? (loadingDetails ? previousDetails : null)
-  const shownData = data ?? (loading ? previousData : undefined)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
   const canarySteps = job?.steps.filter((step) => step.name === CANARY_STEP) ?? []
-  const traces = shownData?.syntheticRunTraces || []
-  const check = shownData?.livePriceCheck ?? null
+  const traces = data?.syntheticRunTraces || []
+  const check = data?.livePriceCheck ?? null
   const [before, after] = splitAtLivePrice(traces, check)
   const serverErrors = traces.filter((trace) => trace.status >= 500).length
   const startedAt = traces[0]?.createdAt ?? null
@@ -142,7 +150,7 @@ const CanaryDetailsPanel = ({ deploy, context, selectPush }: Props) => {
       return <p className="dc-detail-muted">Unable to load the canary's requests, please try again</p>
     }
 
-    if (shownData === undefined) {
+    if (data === undefined) {
       return <p className="dc-detail-muted">Loading the canary's requests</p>
     }
 
