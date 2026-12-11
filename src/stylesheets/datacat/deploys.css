@@ -275,6 +275,14 @@ button.dp-step {
 	color:var(--dc-link);
 }
 
+.dp-link-button {
+	padding:0;
+	border:0;
+	background:none;
+	font:inherit;
+	cursor:pointer;
+}
+
 .dp-detail-message {
 	color:var(--dc-text);
 }

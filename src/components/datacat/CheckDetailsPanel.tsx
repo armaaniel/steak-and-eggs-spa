@@ -2,7 +2,8 @@ import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
-import { REPO_URL, RESULT_LABELS, describeShippedWith, readScanCounts, readTestCounts, shownSteps } from '../../lib/deploys.ts'
+import ShippedWith from './ShippedWith'
+import { REPO_URL, RESULT_LABELS, readScanCounts, readTestCounts, shownSteps } from '../../lib/deploys.ts'
 import { toDuration } from '../../lib/utils.ts'
 import type { Deploy, DeployContext, DeployJob } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -11,6 +12,7 @@ interface Props {
   deploy: Deploy
   context: DeployContext
   stage: 'scan' | 'test'
+  selectPush: (sha: string) => void
 }
 
 const RESULT_SWATCHES: Record<string, string> = {
@@ -80,7 +82,7 @@ function describeTests(result: string | null, output: string | null) {
   return result === 'cancelled' ? 'The tests were cancelled before they finished, so CI held this push back.' : 'No result was recorded for the tests.'
 }
 
-const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
+const CheckDetailsPanel = ({ deploy, context, stage, selectPush }: Props) => {
   const result = stage === 'scan' ? deploy.scanResult : deploy.testResult
   const seconds = stage === 'scan' ? deploy.scanSeconds : deploy.testSeconds
   const { details: loaded, previousDetails, loading } = useDeployDetails(deploy.sha, 'cache-first')
@@ -109,7 +111,7 @@ const CheckDetailsPanel = ({ deploy, context, stage }: Props) => {
           </span>
           <span>{progress?.label ?? (result === null ? 'Not recorded' : RESULT_LABELS[result] ?? result)}</span>
         </p>
-        {answer !== null && <p className="dp-answer">{held ? `${answer} ${describeShippedWith(deploy, context.shippedWith)}` : answer}</p>}
+        {answer !== null && <p className="dp-answer">{held ? <>{answer} <ShippedWith deploy={deploy} shippedWith={context.shippedWith} selectPush={selectPush} /></> : answer}</p>}
 
         {rows.length > 0 && (
           <>

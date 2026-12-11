@@ -49,14 +49,13 @@ function plural(count: number, word: string, words = `${word}s`) {
 }
 
 const Deploys = () => {
-  const { detail, setDetail } = useOutletContext<OutletContextType>()
+  const { detail, setDetail, selectedPush, setSelectedPush } = useOutletContext<OutletContextType>()
   const [hover, setHover] = useState<Hover | null>(null)
   const [yLabelWidth, setYLabelWidth] = useState(0)
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null)
   const [drawerWeek, setDrawerWeek] = useState<number | null>(null)
   const [isolatedKey, setIsolatedKey] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [selectedSha, setSelectedSha] = useState<string | null>(null)
   const pipelineRef = useRef<HTMLDivElement>(null)
 
   if (selectedWeek !== null && selectedWeek !== drawerWeek) {
@@ -71,7 +70,8 @@ const Deploys = () => {
   const summary = data?.deploySummary
   const chartLeft = yLabelWidth + Y_LABEL_GAP
   const latest = deploys[0] ?? null
-  const shown = deploys.find((deploy) => deploy.sha === selectedSha) ?? latest
+  const selected = deploys.find((deploy) => deploy.sha === selectedPush) ?? null
+  const shown = selected ?? latest
   const openedStage = detail !== null && 'deploy' in detail && detail.deploy.sha === shown?.sha ? detail.kind : null
   const { details: shownDetails } = useDeployDetails(shown?.sha ?? null)
 
@@ -86,6 +86,20 @@ const Deploys = () => {
       setDetail({ ...detail, deploy: fresh, context: findContext(data.deploys, fresh) })
     }
   }, [data, detail, setDetail])
+
+  useEffect(() => {
+    return function forgetPush() {
+      setSelectedPush(null)
+    }
+  }, [setSelectedPush])
+
+  useEffect(() => {
+    if (data === undefined || selected === null) {
+      return
+    }
+
+    setDetail((open) => (open !== null && 'deploy' in open && open.deploy.sha !== selected.sha ? { kind: open.kind, deploy: selected, context: findContext(data.deploys, selected) } : open))
+  }, [data, selected, setDetail])
 
   const rows: DeployRow[] = deploys
     .filter((deploy) => deploy.pushedAt !== null && weekStart(Date.parse(deploy.pushedAt)) === drawerWeek)
@@ -117,7 +131,7 @@ const Deploys = () => {
   }
 
   function showPush(deploy: Deploy) {
-    setSelectedSha(deploy.sha)
+    setSelectedPush(deploy.sha)
 
     if (openedStage !== null) {
       openStage(openedStage, deploy)

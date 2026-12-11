@@ -2,8 +2,9 @@ import { gql, useQuery } from '@apollo/client'
 import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
+import ShippedWith from './ShippedWith'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
-import { CANARY_STEP, describeShippedWith, secondsBetween } from '../../lib/deploys.ts'
+import { CANARY_STEP, SHIPPED_LATER, secondsBetween } from '../../lib/deploys.ts'
 import { LIVE_PRICE_ENDPOINT, describeLivePrice, splitAtLivePrice } from '../../lib/livePrice.ts'
 import { SENTRY_EVENT_SEARCH_URL, toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, DeployContext, LivePriceCheck, Trace } from '../../lib/types.ts'
@@ -38,6 +39,7 @@ interface TracesData {
 interface Props {
   deploy: Deploy
   context: DeployContext
+  selectPush: (sha: string) => void
 }
 
 interface Verdict {
@@ -46,7 +48,7 @@ interface Verdict {
   answer: string | null
 }
 
-function describeCanary(deploy: Deploy, context: DeployContext): Verdict {
+function describeCanary(deploy: Deploy): Verdict {
   if (deploy.canaryResult === 'pass') {
     return { swatch: 'good', label: 'Passed', answer: null }
   }
@@ -58,7 +60,7 @@ function describeCanary(deploy: Deploy, context: DeployContext): Verdict {
   switch (deploy.status) {
     case 'held':
     case 'not_deployed':
-      return { swatch: 'none', label: "Didn't run", answer: `The canary runs once a rollout finishes, and this push never rolled out. ${describeShippedWith(deploy, context.shippedWith)}` }
+      return { swatch: 'none', label: "Didn't run", answer: 'The canary runs once a rollout finishes, and this push never rolled out.' }
     case 'build_failed':
     case 'stuck':
       return { swatch: 'none', label: "Didn't run", answer: 'The canary runs once a rollout finishes, and this rollout never did.' }
@@ -130,14 +132,14 @@ function renderLivePrice(check: LivePriceCheck, result: Deploy['canaryResult']) 
   )
 }
 
-const CanaryDetailsPanel = ({ deploy, context }: Props) => {
+const CanaryDetailsPanel = ({ deploy, context, selectPush }: Props) => {
   const { loading, error, data, previousData } = useQuery<TracesData>(GET_CANARY_TRACES, {
     variables: { runId: deploy.canaryRunId },
     skip: deploy.canaryRunId === null,
     fetchPolicy: 'cache-first',
   })
 
-  const verdict = describeCanary(deploy, context)
+  const verdict = describeCanary(deploy)
   const { details: loaded, previousDetails, loading: loadingDetails } = useDeployDetails(deploy.sha, 'cache-first')
   const details = loaded ?? (loadingDetails ? previousDetails : null)
   const shownData = data ?? (loading ? previousData : undefined)
@@ -186,7 +188,12 @@ const CanaryDetailsPanel = ({ deploy, context }: Props) => {
           </span>
           <span>{verdict.label}</span>
         </p>
-        {verdict.answer !== null && <p className="dp-answer">{verdict.answer}</p>}
+        {verdict.answer !== null && (
+          <p className="dp-answer">
+            {verdict.answer}
+            {SHIPPED_LATER.includes(deploy.status) && <> <ShippedWith deploy={deploy} shippedWith={context.shippedWith} selectPush={selectPush} /></>}
+          </p>
+        )}
 
         {deploy.canaryRunId !== null && (
           <>

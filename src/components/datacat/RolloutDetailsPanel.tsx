@@ -1,8 +1,9 @@
 import DeployFailureOutput from './DeployFailureOutput'
 import DeploySteps from './DeploySteps'
 import DetailRows, { type DetailRow } from './DetailRows'
+import ShippedWith from './ShippedWith'
 import useDeployDetails from '../../hooks/useDeployDetails.ts'
-import { REPO_URL, describeShippedWith, rolloutSteps, secondsBetween, shortSha } from '../../lib/deploys.ts'
+import { REPO_URL, SHIPPED_LATER, rolloutSteps, secondsBetween, shortSha } from '../../lib/deploys.ts'
 import { toDuration, toShortTime } from '../../lib/utils.ts'
 import type { Deploy, DeployContext } from '../../lib/types.ts'
 import '../../stylesheets/datacat/uptime.css'
@@ -10,6 +11,7 @@ import '../../stylesheets/datacat/uptime.css'
 interface Props {
   deploy: Deploy
   context: DeployContext
+  selectPush: (sha: string) => void
 }
 
 interface Verdict {
@@ -18,7 +20,7 @@ interface Verdict {
   answer: string | null
 }
 
-function describeRollout(deploy: Deploy, context: DeployContext): Verdict {
+function describeRollout(deploy: Deploy): Verdict {
   switch (deploy.status) {
     case 'live':
     case 'verified':
@@ -37,9 +39,9 @@ function describeRollout(deploy: Deploy, context: DeployContext): Verdict {
     case 'build_failed':
       return { swatch: 'critical', label: 'Build failed', answer: 'The deploy job failed before ECS was asked, so the old version kept serving.' }
     case 'not_deployed':
-      return { swatch: 'none', label: "Didn't run", answer: `A newer push queued behind this one, so its deploy was cancelled. ${describeShippedWith(deploy, context.shippedWith)}` }
+      return { swatch: 'none', label: "Didn't run", answer: 'A newer push queued behind this one, so its deploy was cancelled.' }
     case 'held':
-      return { swatch: 'none', label: "Didn't run", answer: `CI held this push back, so it never deployed. ${describeShippedWith(deploy, context.shippedWith)}` }
+      return { swatch: 'none', label: "Didn't run", answer: 'CI held this push back, so it never deployed.' }
   }
 }
 
@@ -85,8 +87,8 @@ function rolloutRows(deploy: Deploy, context: DeployContext, timedSteps: boolean
   return rows
 }
 
-const RolloutDetailsPanel = ({ deploy, context }: Props) => {
-  const verdict = describeRollout(deploy, context)
+const RolloutDetailsPanel = ({ deploy, context, selectPush }: Props) => {
+  const verdict = describeRollout(deploy)
   const { details: loaded, previousDetails, loading } = useDeployDetails(deploy.sha, 'cache-first')
   const details = loaded ?? (loading ? previousDetails : null)
   const job = details?.jobs.find((candidate) => candidate.stage === 'deploy') ?? null
@@ -102,7 +104,12 @@ const RolloutDetailsPanel = ({ deploy, context }: Props) => {
           </span>
           <span>{verdict.label}</span>
         </p>
-        {verdict.answer !== null && <p className="dp-answer">{verdict.answer}</p>}
+        {verdict.answer !== null && (
+          <p className="dp-answer">
+            {verdict.answer}
+            {SHIPPED_LATER.includes(deploy.status) && <> <ShippedWith deploy={deploy} shippedWith={context.shippedWith} selectPush={selectPush} /></>}
+          </p>
+        )}
 
         {rows.length > 0 && (
           <>

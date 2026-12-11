@@ -168,6 +168,8 @@ export interface TraceStats {
 export interface OutletContextType {
 	detail: Detail | null
 	setDetail: React.Dispatch<React.SetStateAction<Detail | null>>
+	selectedPush: string | null
+	setSelectedPush: (sha: string | null) => void
 	range: DatacatRange
 	setRange: (range: DatacatRange) => void
 	usedRedis: boolean

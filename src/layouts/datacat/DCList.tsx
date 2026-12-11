@@ -37,7 +37,7 @@ interface CacheFlags {
   usedApi: boolean
 }
 
-const DetailPanel = ({ detail }: { detail: Detail }) => {
+const DetailPanel = ({ detail, selectPush }: { detail: Detail; selectPush: (sha: string) => void }) => {
   switch (detail.kind) {
     case 'trace':
       return <TraceDetailsPanel trace={detail.trace} />
@@ -47,11 +47,11 @@ const DetailPanel = ({ detail }: { detail: Detail }) => {
       return <JobDetailsPanel key={detail.name} name={detail.name} />
     case 'scan':
     case 'test':
-      return <CheckDetailsPanel deploy={detail.deploy} context={detail.context} stage={detail.kind} />
+      return <CheckDetailsPanel deploy={detail.deploy} context={detail.context} stage={detail.kind} selectPush={selectPush} />
     case 'rollout':
-      return <RolloutDetailsPanel deploy={detail.deploy} context={detail.context} />
+      return <RolloutDetailsPanel deploy={detail.deploy} context={detail.context} selectPush={selectPush} />
     case 'canary':
-      return <CanaryDetailsPanel deploy={detail.deploy} context={detail.context} />
+      return <CanaryDetailsPanel deploy={detail.deploy} context={detail.context} selectPush={selectPush} />
     case 'livePrice':
       return <LivePriceDetailsPanel runId={detail.runId} result={detail.result} check={detail.check} />
     case 'boot':
@@ -188,6 +188,7 @@ function DCList() {
   }, [pathname, hash])
 
   const [detail, setDetail] = useState<Detail | null>(null)
+  const [selectedPush, setSelectedPush] = useState<string | null>(null)
   const [range, setRange] = useDatacatRange()
 
   const hasDetail = detail !== null
@@ -289,7 +290,7 @@ function DCList() {
           )}
 
           {detail ? (
-            <DetailPanel detail={detail} />
+            <DetailPanel detail={detail} selectPush={setSelectedPush} />
           ) : (
             <>
               <Sidebar onHome={onHome} />
@@ -326,7 +327,7 @@ function DCList() {
         {detail && <SidebarWidthToggle wide={sidebarWide} onToggle={toggleSidebarWidth} />}
 
         <div className="dc-home-right">
-          <Outlet context={{ detail, setDetail, range, setRange, usedRedis: lastStats?.usedRedis ?? false, usedApi: lastStats?.usedApi ?? false, setEndpointStats }} />
+          <Outlet context={{ detail, setDetail, selectedPush, setSelectedPush, range, setRange, usedRedis: lastStats?.usedRedis ?? false, usedApi: lastStats?.usedApi ?? false, setEndpointStats }} />
         </div>
       </div>
     </div>
